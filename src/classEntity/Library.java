@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 
 import classManager.FileManager;
+import classManager.LibraryException;
 import classManager.TablePrinter;
 
 public class Library {
@@ -22,6 +23,7 @@ public class Library {
 
     private int nextBookId = 1;
     private int nextLoanTransactionId = 1;
+    private int nextUserId = 1;
 
     private String[] bookHeaders = {"ID", "Title", "Author", "Year", "Status"};
 
@@ -77,6 +79,10 @@ public class Library {
         return nextLoanTransactionId;
     }
 
+    public int getNextUserId() {
+        return nextUserId;
+    }
+
     // find an object and return it from the id
     public Book findBook(int id) {
         for (Book b : books) if (b.getId() == id) return b;
@@ -94,7 +100,7 @@ public class Library {
     }
 
     // search book by author or title
-    public void searchBook(String title) {
+    public void searchBooks(String title) throws LibraryException {
         System.out.println("\n======Search result======");
         for (Book b : books) {
             if (b.getTitle().toLowerCase().contains(title) || b.getAuthor().toLowerCase().contains(title)) {
@@ -235,7 +241,7 @@ public class Library {
     }
 
     // return the book
-    public boolean returnBook(int id) {
+    public boolean returnBook(int id) throws LibraryException {
         for (LoanTransaction t : transactions) 
             if (t.getBookLoan().getId() == id && t.getDateReturned() == null) {
                 t.setDateReturned(LocalDate.now());
@@ -260,6 +266,8 @@ public class Library {
         User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary);
         if (findUser(s.getId()) != null | reg.findStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
         users.add(s);
+        if (s.getId() >= nextUserId)
+            nextUserId = s.getId() + 1;
         return true;
     }
 
@@ -267,6 +275,8 @@ public class Library {
     public boolean registerStudent(Student s) {
         if (findUser(s.getId()) != null) return false;
         users.add(s);
+        if (s.getId() >= nextUserId)
+            nextUserId = s.getId() + 1;
         return true;
     }
 
@@ -277,7 +287,7 @@ public class Library {
             nextLoanTransactionId = t.getId() + 1;
     }
 
-    public boolean removeUser (int id) {
+    public boolean removeUser(int id) {
         // refuse if user has loans not yet returned
         for (LoanTransaction t : transactions)
             if (t.getBorrower().getId() == id && !t.isReturned()) return false;

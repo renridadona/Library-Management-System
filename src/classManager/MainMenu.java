@@ -8,7 +8,6 @@ import java.util.Scanner;
 import businessLogic.LibraryBLL;
 import classEntity.Book;
 import classEntity.LoanTransaction;
-import classEntity.Staff;
 import classEntity.Student;
 import classEntity.StudentRegistry;
 
@@ -23,6 +22,8 @@ public class MainMenu {
     private final LibraryBLL libService;
     private final StudentRegistry regService;
     private final Scanner in = new Scanner(System.in);
+
+    private static boolean libraryMode = true;
 
     /** Thrown when the user types "cancel" at a prompt. */
     private static class CancelledException extends RuntimeException {}
@@ -43,7 +44,7 @@ public class MainMenu {
 
     public void run() {
         try {
-            libService.load(regService);
+            libService.load();
         } catch (LibraryException e) {
             System.out.println("Warning: " + e.getMessage());
             System.out.println("Starting with empty data.");
@@ -51,7 +52,9 @@ public class MainMenu {
 
         try {
             while (true) {
-                printMenu();
+                if (libraryMode) printMenu();
+                else printRegistryMenu();
+                
                 int choice;
                 try {
                     choice = Integer.parseInt(prompt("Choose an option"));
@@ -60,14 +63,25 @@ public class MainMenu {
                     continue;
                 }
                 if (choice == 0) break;
-                dispatch(choice);
+                if (choice == 99) {
+                    libraryMode = !libraryMode;
+                    continue;
+                }
+
+                try {
+                    if (libraryMode) dispatch(choice);
+                    else dispatchRegistry(choice);
+                } catch (Exception e) {
+                    System.out.println("Unable to switch modes - try again: \n" + e.getMessage());
+                }
+                
             }
         } catch (NoSuchElementException e) {
             System.out.println("\nInput closed.");
         }
 
         try {
-            libService.save(regService);
+            libService.save();
             System.out.println("Data saved. Goodbye!");
         } catch (LibraryException e) {
             System.out.println("  ! " + e.getMessage());
@@ -103,6 +117,26 @@ public class MainMenu {
         }
     }
 
+    private void dispatchRegistry(int choice) {
+        try {
+            switch (choice) {
+                case 1 -> listBooks();
+                case 2 -> searchBooks();
+                case 3 -> addBook();
+                default -> System.out.println("  ! Unknown option. Choose 0-12.");
+            }
+        } catch (CancelledException e) {
+            System.out.println("  Cancelled.");
+        } catch (LibraryException e) {
+            System.out.println("  ! " + e.getMessage());
+        } catch (NoSuchElementException e) {
+            throw e; // input stream closed: let run() shut down cleanly
+        } catch (RuntimeException e) {
+            // last line of defence so one bug never crashes the whole program
+            System.out.println("  ! Unexpected error: " + e);
+        }
+    }
+
     private void printMenu() {
         System.out.println();
         System.out.println("========== " + libService.getName() + " ==========");
@@ -116,11 +150,13 @@ public class MainMenu {
         System.out.println("   6. List all Staff");
         System.out.println("   7. Register student");
         System.out.println("   8. Register staff");
+        System.out.println("   9. Remove student");
+        System.out.println("  10. Remove staff");
         System.out.println(" LOANS");
-        System.out.println("   9. Lend book");
-        System.out.println("  10. Return book");
-        System.out.println("  11. List all loans");
-        System.out.println("  12. List overdue loans");
+        System.out.println("  11. Lend book");
+        System.out.println("  12. Return book");
+        System.out.println("  13. List all loans");
+        System.out.println("  14. List overdue loans");
         System.out.println("   0. Save & exit");
         System.out.println("  99. Switch to Student Registry Menu");
         System.out.println("(type 'cancel' at any prompt to return here)");
@@ -129,11 +165,12 @@ public class MainMenu {
     private void printRegistryMenu() {
         System.out.println();
         System.out.println("========== " + regService.getName() + " ==========");
-        System.out.println(" BOOKS");
-        System.out.println("   1. List all books");
-        System.out.println("   2. Search books");
-        System.out.println("   3. Add book");
-        System.out.println("   4. Update book");
+        System.out.println("   1. List all Students");
+        System.out.println("   2. Enrol Student");
+        System.out.println("   3. Remove Student");
+        System.out.println("   0. Save & exit");
+        System.out.println("  99. Switch to Library Menu");
+        System.out.println("(type 'cancel' at any prompt to return here)");
     }
 
     // =====================================================
@@ -186,7 +223,7 @@ public class MainMenu {
         libService.listStudents();
     }
 
-    private void registerStudent() throws LibraryException {
+    private void enrolStudent() throws LibraryException {
         String name = ask("Name", Validator::name);
         String gender = ask("Gender (Male/Female/Other)", Validator::gender);
         int age = ask("Age", raw -> Validator.studentAge(Validator.parseInt("Age", raw)));
@@ -194,8 +231,16 @@ public class MainMenu {
         String course = ask("Course", raw -> Validator.text("Course", raw, 60));
         int year = ask("Year of study (1-6)", raw -> Validator.studentYear(Validator.parseInt("Year", raw)));
 
-        Student s = libService.registerStudent(libService.getNextBookId(), name, gender, age, phone, course, year);
-        System.out.println("  Registered student with ID " + s.getId() + ".");
+        regService.enrol(libService, libService.getNextUserId(), name, gender, age, phone, course, year);
+        System.out.println("  Enrolled student with ID " + regService.getStudents().getLast().getId() + ".");
+    }
+
+    private void registerStudent() throws LibraryException {
+        int id = askId("Student ID");
+        Student s = regService.findStudent(id);
+
+        libService.registerStudent(s);
+        System.out.println("  Registered student with ID " + libService.getUsers().getLast().getId() + ".");
     }
 
     private void registerStaff() throws LibraryException {
@@ -208,8 +253,8 @@ public class MainMenu {
         String position = ask("Position", raw -> Validator.text("Position", raw, 60));
         double salary = ask("Salary", raw -> Validator.salary(Validator.parseDouble("Salary", raw)));
 
-        Staff s = libService.hireStaff(libService.getNextUserId(), name, gender, age, phone, hired.atStartOfDay(), position, salary);
-        System.out.println("  Registered staff with ID " + s.getId() + ".");
+        libService.hireStaff(libService.getNextUserId(), name, gender, age, phone, hired.atStartOfDay(), position, salary);
+        System.out.println("  Registered staff with ID " + libService.getUsers().getLast().getId() + ".");
     }
 
     // =====================================================

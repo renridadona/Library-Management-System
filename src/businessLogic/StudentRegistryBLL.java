@@ -2,19 +2,12 @@ package businessLogic;
 
 import classEntity.StudentRegistry;
 
-public class StudentRegistryBLL {
-
-    private final StudentRegistry registry;
-
+public class StudentRegistryBLL extends StudentRegistry {
     public StudentRegistryBLL() {
-        registry = null;
+        super();
     }
 
     public StudentRegistryBLL(String name) {
-        registry = new StudentRegistry("name");
-    }
-
-    public String getName() {
-        return registry.getName();
+        super(name);
     }
 }
