@@ -3,7 +3,7 @@ package classEntity;
 import java.time.LocalDate;
 
 public class LoanTransaction {
-    private int id;
+    private final int id;
     private Book bookLoan;
     private User borrower;
     private Staff assignedLender;
