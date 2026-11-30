@@ -31,8 +31,7 @@ public class LoanTransaction {
             this.dateReturned = null;
     }
 
-    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender, 
-            LocalDate dateLoaned, LocalDate dateDue) {
+    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue) {
         this.id = id;
         this.bookLoan = bookloan;
         this.borrower = borrower;
@@ -95,6 +94,15 @@ public class LoanTransaction {
 
     public boolean isReturned() {
         return dateReturned != null;
+    }
+
+    public boolean isOverdue() {
+        return !isReturned() && LocalDate.now().isAfter(dateDue);
+    }
+
+    public String getStatus() {
+        if (isOverdue()) return "OVERDUE";
+        return "BORROWED";
     }
 
     @Override

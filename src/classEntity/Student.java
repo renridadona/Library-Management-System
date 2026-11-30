@@ -1,5 +1,6 @@
 package classEntity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Student extends User {
@@ -34,7 +35,7 @@ public class Student extends User {
         this.year = year;
     }
 
-    @Override String getType() { return "STUDENT"; }
+    @Override String getType() { return "MEMBER"; }
 
     @Override public long getLoanPeriod(){
         return 7;
@@ -45,10 +46,9 @@ public class Student extends User {
     }
 
     @Override public List<String> toFields(){
-        List<String> f = super.toFields();
-        f.add(course);
-        f.add(String.valueOf(year));
-        return f;
+        return new ArrayList<>(List.of(
+            getType(), String.valueOf(getId())
+        ));
     }
 
     @Override public String toString() {

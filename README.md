@@ -41,9 +41,14 @@ classDiagram
         +lendBook(Book bookloan, User borrower, Staff assignedLender)
         +lendBook(Book bookloan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue)
         +returnBook(int bookId)
+        +findBook(int id)
+        +findUser(int id)
+        +findStaff(int id)
         +hireStaff(int id, String name, String gender, int age, String phone, LocalDateTime hiredDate, String position, double salary)
-        +registerStudent(int id, String name, String gender, int age, String phone, String course, int year)
+        +registerStudent(Student s)
         +listBooks()
+        +addLoans(LoanTransaction t)
+        +removeUser(int id)
     }
     class Book {
         -int id
@@ -58,7 +63,7 @@ classDiagram
         -String gender
         -int age
         -String phone
-        +getLoanperiod() Duration
+        +getLoanperiod() long
         +getMaxBooks() int
     }
     class Staff {
@@ -83,6 +88,12 @@ classDiagram
         -LocalDate dateDue
         -LocalDate dateReturned
     }
+    class StudentRegistry {
+        -String name
+        -List~Student~ students
+        +enrol() boolean
+        +findStudent() Student
+    }
     Library *-- Book
     Library *-- LoanTransaction
     Library *-- Staff
@@ -92,6 +103,7 @@ classDiagram
     LoanTransaction --> Book
     LoanTransaction --> Staff
     LoanTransaction --> User
+    StudentRegistry *-- Student
 ```
 
 ## File Management

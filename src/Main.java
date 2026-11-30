@@ -2,16 +2,18 @@
 
 // import classEntity.Book;
 import classEntity.Library;
-// import classEntity.Staff;
 // import classEntity.Student;
+import classEntity.StudentRegistry;
 
 public class Main {
     public static void main(String[] args) throws Exception {
         // Perminent storage testing - works btw
+        StudentRegistry registry = new StudentRegistry("First Registry");
         Library bigL = new Library(1, "Big Boy Library", "PP", "0997342341", 2006);
 
-        // bigL.addUser(new Staff(1, "Son", "Male", 100, "0962833234", LocalDate.of(2025, 12, 1), "Librarian", 1300));
-        // bigL.addUser(new  Student(2, "Kon", "Female", 21, "09129981723", "IT", 2) );
+        // bigL.hireStaff(1, "Son", "Male", 100, "0962833234", LocalDate.of(2025, 12, 1), "Librarian", 1300);
+        // registry.enrol(new  Student(2, "Kon", "Female", 21, "09129981723", "IT", 2) );
+        // bigL.registerStudent(registry.getStudents().getLast());
 
         // bigL.addBooks(new Book(bigL.getNextBookId(), "How to basic", "Author man", 2019, true));
         // bigL.addBooks(new Book(bigL.getNextBookId(), "How to basic 2", "Author man", 2021, true));
@@ -21,12 +23,14 @@ public class Main {
 
         // bigL.returnBook(2);
 
-        bigL.load();
+        bigL.load(registry);
 
-        IO.println(bigL.getBooks());
-        IO.println(bigL.getUsers());
-        IO.println(bigL.getLoans());
+        bigL.listBooks();
+        bigL.listStaff();
+        bigL.listStudents();
+        bigL.listLoans();
+        bigL.trackPendingLoans();
 
-        // bigL.save();
+        // bigL.save(registry);
     }
 }

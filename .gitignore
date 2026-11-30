@@ -1,3 +1,6 @@
 # Ignore files
 bin/*
 storage/*
+
+# Ignore any .Class files
+*.class
