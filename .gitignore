@@ -1,3 +1,5 @@
 # Ignore files
 bin/*
-storage/*
+storage/*out/
+src/out/
+src/storage/
