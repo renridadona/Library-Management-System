@@ -2,4 +2,7 @@
 bin/*
 storage/*out/
 src/out/
-src/storage/
+storage/*
+
+# Ignore any .Class files
+*.class

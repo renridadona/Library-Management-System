@@ -2,11 +2,13 @@ package classEntity;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import classManager.FileManager;
+import classManager.TablePrinter;
+
 public class Library {
     private final int id;
     private String name;
@@ -20,6 +22,10 @@ public class Library {
 
     private int nextBookId = 1;
     private int nextLoanTransactionId = 1;
+
+    private String[] bookHeaders = {"ID", "Title", "Author", "Year", "Status"};
+
+    private List<String[]> rows = new ArrayList<>();
     
     public Library() {
         this.id = 0;
@@ -47,40 +53,20 @@ public class Library {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public String getLocation() {
         return location;
-    }
-
-    public void setLocation(String location) {
-        this.location = location;
     }
 
     public String getContactNumber() {
         return contactNumber;
     }
 
-    public void setContactNumber(String contactNumber) {
-        this.contactNumber = contactNumber;
-    }
-
     public int getCapacity() {
         return capacity;
     }
 
-    public void setCapacity(int capacity) {
-        this.capacity = capacity;
-    }
-
     public int getYearEst() {
         return yearEst;
-    }
-
-    public void setYearEst(int yearEst) {
-        this.yearEst = yearEst;
     }
 
     public int getNextBookId() {
@@ -91,6 +77,7 @@ public class Library {
         return nextLoanTransactionId;
     }
 
+    // find an object and return it from the id
     public Book findBook(int id) {
         for (Book b : books) if (b.getId() == id) return b;
         return null;
@@ -106,29 +93,160 @@ public class Library {
         return (u instanceof Staff s) ? s : null;
     }
 
-    public void lendBook(Book bookloan, User borrower, Staff assignedLender) {
-         lendBook(bookloan, borrower, assignedLender,
-                 LocalDate.now(), LocalDate.now().plusDays(borrower.getLoanPeriod()));
+    // search book by author or title
+    public void searchBook(String title) {
+        System.out.println("\n======Search result======");
+        for (Book b : books) {
+            if (b.getTitle().toLowerCase().contains(title) || b.getAuthor().toLowerCase().contains(title)) {
+                rows.add(new String[] {
+                    String.valueOf(b.getId()),
+                    b.getTitle(),
+                    b.getAuthor(),
+                    String.valueOf(b.getYear()),
+                    b.getStatus()
+                });
+            }
+        }
+
+        TablePrinter.print(bookHeaders, rows);
+        rows.clear();
     }
 
-    public void lendBook(Book bookloan, User borrower, Staff assignedLender,
-                     LocalDate dateLoaned, LocalDate dateDue) {
+     // shows every book in the list
+    public void listBooks() {
+        System.out.println("\n======Listed Books======");
+        
+        for (Book b : books) {
+            rows.add(new String[] {
+                String.valueOf(b.getId()),
+                b.getTitle(),
+                b.getAuthor(),
+                String.valueOf(b.getYear()),
+                b.getStatus()
+            });
+        }
+
+        TablePrinter.print(bookHeaders, rows);
+        rows.clear();
+    }
+
+    public void listStaff() {
+        String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Hired Date", "Position", "Salary"};
+        System.out.println("\n======Hired Staff======");
+        
+        for (User u : users) {
+            if (u instanceof Staff s) {
+                rows.add(new String[] {
+                    String.valueOf(s.getId()),
+                    s.getName(),
+                    s.getGender(),
+                    String.valueOf(s.getAge()),
+                    s.getPhone(),
+                    String.valueOf(s.getHiredDate()),
+                    s.getPosition(),
+                    "$" + String.valueOf(s.getSalary())
+                });
+            }
+        }
+
+        TablePrinter.print(headers, rows);
+        rows.clear();
+    }
+
+    public void listStudents() {
+        String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
+        System.out.println("\n======Registered Students======");
+        
+        for (User u : users) {
+            if (u instanceof Student s) {
+                rows.add(new String[] {
+                    String.valueOf(s.getId()),
+                    s.getName(),
+                    s.getGender(),
+                    String.valueOf(s.getAge()),
+                    s.getPhone(),
+                    s.getCourse(),
+                    String.valueOf(s.getYear())
+                });
+            }
+        }
+
+        TablePrinter.print(headers, rows);
+        rows.clear();
+    }
+
+    public void listLoans() {
+        String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned"};
+        System.out.println("\n======Listed Loans======");
+        
+        for (LoanTransaction t : transactions) {
+            rows.add(new String[] {
+                String.valueOf(t.getId()),
+                t.getBookLoan().getTitle(),
+                t.getBorrower().getName(),
+                t.getAssignedLender().getName(),
+                String.valueOf(t.getDateLoaned()),
+                String.valueOf(t.getDateDue()),
+                String.valueOf(t.getDateReturned())
+            });
+        }
+
+        TablePrinter.print(headers, rows);
+        rows.clear();
+    }
+
+    public void trackPendingLoans() {
+        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status"};
+        System.out.println("\n======Pending Loans======");
+        
+        for (LoanTransaction t : transactions) {
+            if (t.getDateReturned() == null) {
+                    rows.add(new String[] {
+                    String.valueOf(t.getId()),
+                    t.getBookLoan().getTitle(),
+                    t.getBorrower().getName(),
+                    String.valueOf(t.getDateLoaned()),
+                    String.valueOf(t.getDateDue()),
+                    t.getStatus()
+                });
+            }
+        } 
+
+        TablePrinter.print(headers, rows);
+        rows.clear();
+    }
+
+    // method lend book
+    public void lendBook(Book bookloan, User borrower, Staff assignedLender) {
         if (bookloan.getStatusBool() == false){
             return;
-    }
-        addLoans(new LoanTransaction(nextLoanTransactionId, bookloan, borrower, assignedLender,
-                 dateLoaned, dateDue));
+        }
+        addLoans(new LoanTransaction(nextLoanTransactionId, bookloan, borrower, assignedLender));
         bookloan.setStatus(false);
     }
-    public void returnBook(int id) {
+
+    // lend book (overrides the default users' due date)
+    public void lendBook(Book bookloan, User borrower, Staff assignedLender, LocalDate DateDue) {
+        if (bookloan.getStatusBool() == false){
+            return;
+        }
+        addLoans(new LoanTransaction(nextLoanTransactionId, bookloan, borrower, assignedLender, LocalDate.now(), DateDue));
+        bookloan.setStatus(false);
+    }
+
+    // return the book
+    public boolean returnBook(int id) {
         for (LoanTransaction t : transactions) 
             if (t.getBookLoan().getId() == id && t.getDateReturned() == null) {
                 t.setDateReturned(LocalDate.now());
                 t.getBookLoan().setStatus(true);
+                return true;
             }
+        return false;
     }
 
-    public boolean addBooks(Book b) {
+    // add new books into the library
+    public boolean addBook(Book b) {
         if (findBook(b.getId()) != null) return false;
         books.add(b);
         capacity++;
@@ -137,260 +255,40 @@ public class Library {
         return true;
     }
 
-    public boolean addUser(User u) {
-        if (findUser(u.getId()) != null) return false;
-        users.add(u);
+    // add staff into the list (composition)
+    public boolean hireStaff(StudentRegistry reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) {
+        User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary);
+        if (findUser(s.getId()) != null | reg.findStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
+        users.add(s);
         return true;
     }
 
+    // add users into the list (aggregation)
+    public boolean registerStudent(Student s) {
+        if (findUser(s.getId()) != null) return false;
+        users.add(s);
+        return true;
+    }
+
+    // create the transaction
     public void addLoans(LoanTransaction t) {
         transactions.add(t);
         if (t.getId() >= nextLoanTransactionId) 
             nextLoanTransactionId = t.getId() + 1;
     }
 
+    public boolean removeUser (int id) {
+        // refuse if user has loans not yet returned
+        for (LoanTransaction t : transactions)
+            if (t.getBorrower().getId() == id && !t.isReturned()) return false;
+        return users.removeIf(u -> u.getId() == id);
+    }
+
     public List<Book> getBooks() { return Collections.unmodifiableList(books); }
     public List<User> getUsers() { return Collections.unmodifiableList(users); }
     public List<LoanTransaction> getLoans() { return Collections.unmodifiableList(transactions); }
 
-    public void load() throws IOException { FileManager.load(this); }
-    public void save() throws IOException { FileManager.save(this); }
-
-
-     // =====================================================================
-    //  Business logic with validation (used by the menu)
-    //  Every rule failure throws a LibraryException with a readable message.
-    // =====================================================================
-
-    /** Start the console menu. */
-    public void run() { new MainMenu(this).run(); }
-
-    public void loadData() throws LibraryException {
-        try {
-            load();
-        } catch (IOException e) {
-            throw new LibraryException("Could not read the data files: " + e.getMessage(), e);
-        }
-    }
-
-    public void saveData() throws LibraryException {
-        try {
-            save();
-        } catch (IOException e) {
-            throw new LibraryException("Could not save to disk: " + e.getMessage(), e);
-        }
-    }
-
-    // ---- Lookups ----
-    public Book requireBook(int id) throws LibraryException {
-        Book b = findBook(id);
-        if (b == null) throw new LibraryException("No book found with ID " + id + ".");
-        return b;
-    }
-
-    public User requireUser(int id) throws LibraryException {
-        User u = findUser(id);
-        if (u == null) throw new LibraryException("No user found with ID " + id + ".");
-        return u;
-    }
-
-    public Staff requireStaff(int id) throws LibraryException {
-        User u = requireUser(id);
-        Staff s = findStaff(id);
-        if (s == null)
-            throw new LibraryException(u.getName() + " (ID " + id + ") is not a staff member and cannot lend books.");
-        return s;
-    }
-
-    public List<Book> searchBooks(String keyword) throws LibraryException {
-        String k = Validator.required("Keyword", keyword).toLowerCase();
-        List<Book> result = new ArrayList<>();
-        for (Book b : books)
-            if (b.getTitle().toLowerCase().contains(k) || b.getAuthor().toLowerCase().contains(k))
-                result.add(b);
-        return result;
-    }
-
-    // ---- Books ----
-    public void listBooks() {
-        if (books.isEmpty()) {
-            System.out.println("  No books yet.");
-            return;
-        }
-        System.out.printf("%-5s %-30s %-22s %-6s %s%n", "ID", "Title", "Author", "Year", "Status");
-        System.out.println("-".repeat(78));
-        for (Book b : books)
-            System.out.printf("%-5d %-30s %-22s %-6d %s%n",
-                    b.getId(), cut(b.getTitle(), 30), cut(b.getAuthor(), 22), b.getYear(), b.getStatus());
-    }
-
-    public Book addBook(String title, String author, int year) throws LibraryException {
-        title = Validator.text("Title", title, 100);
-        author = Validator.text("Author", author, 60);
-        year = Validator.bookYear(year);
-
-        Book book = new Book(nextBookId, title, author, year, true);
-        if (!addBooks(book))
-            throw new LibraryException("A book with ID " + book.getId() + " already exists.");
-        saveData();
-        return book;
-    }
-
-    /** Pass null for any field that should stay unchanged. */
-    public Book updateBook(int id, String title, String author, Integer year) throws LibraryException {
-        Book book = requireBook(id);
-        // validate everything first so a bad value never leaves the book half-updated
-        String newTitle = title == null ? null : Validator.text("Title", title, 100);
-        String newAuthor = author == null ? null : Validator.text("Author", author, 60);
-        Integer newYear = year == null ? null : Validator.bookYear(year);
-
-        if (newTitle != null) book.setTitle(newTitle);
-        if (newAuthor != null) book.setAuthor(newAuthor);
-        if (newYear != null) book.setYear(newYear);
-        saveData();
-        return book;
-    }
-
-    // ---- Users ----
-    public Student registerStudent(int id, String name, String gender, int age, String phone,
-                                   String course, int year) throws LibraryException {
-        id = requireFreeUserId(id);
-        name = Validator.name(name);
-        gender = Validator.gender(gender);
-        age = Validator.studentAge(age);
-        phone = requireUniquePhone(phone);
-        course = Validator.text("Course", course, 60);
-        year = Validator.studentYear(year);
-
-        Student s = new Student(id, name, gender, age, phone, course, year);
-        addUserOrFail(s);
-        return s;
-    }
-
-    public Staff hireStaff(int id, String name, String gender, int age, String phone,
-        LocalDateTime hiredDate, String position, double salary) throws LibraryException {
-        id = requireFreeUserId(id);
-        name = Validator.name(name);
-        gender = Validator.gender(gender);
-        age = Validator.staffAge(age);
-        phone = requireUniquePhone(phone);
-        LocalDate hired = Validator.hiredDate(hiredDate == null ? null : hiredDate.toLocalDate());
-        position = Validator.text("Position", position, 60);
-        salary = Validator.salary(salary);
-
-        Staff s = new Staff(id, name, gender, age, phone, hired, position, salary);
-        addUserOrFail(s);
-        return s;
-    }
-
-    public boolean hasStaff() {
-        for (User u : users) if (u instanceof Staff) return true;
-        return false;
-    }
-
-    // ---- Loans ----
-    public LoanTransaction issueBook(int bookId, int borrowerId, int staffId) throws LibraryException {
-        Book book = requireBook(bookId);
-        User borrower = requireUser(borrowerId);
-        Staff lender = requireStaff(staffId);
-
-        if (!book.getStatusBool())
-            throw new LibraryException("\"" + book.getTitle() + "\" is already borrowed.");
-
-        int active = countActiveLoans(borrower);
-        if (active >= borrower.getMaxBooks())
-            throw new LibraryException(borrower.getName() + " already has " + active
-                    + " book(s) borrowed (limit is " + borrower.getMaxBooks() + ").");
-
-        if (hasOverdueLoan(borrower))
-            throw new LibraryException(borrower.getName() + " has an overdue book and must return it first.");
-
-        lendBook(book, borrower, lender);
-        LoanTransaction loan = findActiveLoan(bookId);
-        if (loan == null)
-            throw new LibraryException("The loan could not be created. Please try again.");
-        saveData();
-        return loan;
-    }
-
-    public LoanTransaction receiveBook(int bookId) throws LibraryException {
-        Book book = requireBook(bookId);
-        LoanTransaction loan = findActiveLoan(bookId);
-        if (loan == null)
-            throw new LibraryException("\"" + book.getTitle() + "\" is not currently borrowed.");
-
-        returnBook(bookId);
-        saveData();
-        return loan;
-    }
-
-    public List<LoanTransaction> getOverdueLoans() {
-        List<LoanTransaction> result = new ArrayList<>();
-        for (LoanTransaction t : transactions)
-            if (isOverdue(t)) result.add(t);
-        return result;
-    }
-
-    /** Days past the due date (0 if on time). Uses today's date if not yet returned. */
-    public long daysLate(LoanTransaction t) {
-        LocalDate end = t.isReturned() ? t.getDateReturned() : LocalDate.now();
-        return Math.max(0, ChronoUnit.DAYS.between(t.getDateDue(), end));
-    }
-
-    public boolean isOverdue(LoanTransaction t) {
-        return !t.isReturned() && LocalDate.now().isAfter(t.getDateDue());
-    }
-
-    // ---- Private helpers ----
-    private static String cut(String s, int max) {
-        return s.length() <= max ? s : s.substring(0, max - 1) + "~";
-    }
-
-    private LoanTransaction findActiveLoan(int bookId) {
-        for (LoanTransaction t : transactions)
-            if (!t.isReturned() && t.getBookLoan().getId() == bookId) return t;
-        return null;
-    }
-
-    private int countActiveLoans(User u) {
-        int count = 0;
-        for (LoanTransaction t : transactions)
-            if (!t.isReturned() && t.getBorrower().getId() == u.getId()) count++;
-        return count;
-    }
-
-    private boolean hasOverdueLoan(User u) {
-        for (LoanTransaction t : transactions)
-            if (t.getBorrower().getId() == u.getId() && isOverdue(t)) return true;
-        return false;
-    }
-
-    /** Next free user ID (highest existing ID + 1). */
-    public int getNextUserId() {
-        int max = 0;
-        for (User u : users) max = Math.max(max, u.getId());
-        return max + 1;
-    }
-
-    private int requireFreeUserId(int id) throws LibraryException {
-        Validator.positiveId("User ID", id);
-        if (findUser(id) != null)
-            throw new LibraryException("A user with ID " + id + " already exists.");
-        return id;
-    }
-
-    private String requireUniquePhone(String raw) throws LibraryException {
-        String phone = Validator.phone(raw);
-        for (User u : users)
-            if (phone.equals(u.getPhone()))
-                throw new LibraryException("Phone " + phone + " is already registered to " + u.getName() + ".");
-        return phone;
-    }
-
-    private void addUserOrFail(User u) throws LibraryException {
-        if (!addUser(u))
-            throw new LibraryException("A user with ID " + u.getId() + " already exists.");
-        saveData();
-    }
+    public void load(StudentRegistry reg) throws IOException { FileManager.load(this, reg); }
+    public void save(StudentRegistry reg) throws IOException { FileManager.save(this, reg); }
 }
 
