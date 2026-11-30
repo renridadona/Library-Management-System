@@ -122,7 +122,7 @@ public class FileManager {
 
                     Book b = new Book(id, title, author, year, status);
 
-                    if (!lib.addBooks(b))
+                    if (!lib.addBook(b))
                         System.out.print("Duplicate ID, skipping: " + line);
 
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
