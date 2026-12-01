@@ -38,7 +38,7 @@ public class StudentRegistry {
 
     // removes the student from both the library and registry
     public boolean removeStudent(Library lib, int id) {
-        if (!lib.removeUser(id)) return false; 
+        lib.removeUser(id);
         return students.removeIf(u -> u.getId() == id);
     }
 

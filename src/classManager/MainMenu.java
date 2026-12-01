@@ -197,8 +197,9 @@ public class MainMenu {
     private void removeRegistryStudent() throws LibraryException {
         int id = askId("Student ID");
 
-        regService.removeStudent(libService, id);
-        System.out.println("  Removed student with ID " + id + "from registry.");
+        if (regService.removeStudent(libService, id)) {
+            System.out.println("  Removed student with ID " + id + " from registry.");
+        }
     }
 
     // =====================================================
@@ -217,11 +218,11 @@ public class MainMenu {
 
     private void addBook() throws LibraryException {
         String title = ask("Title", raw -> Validator.text("Title", raw, 100));
-        String author = ask("Author", raw -> Validator.text("Author", raw, 60));
-        int year = ask("Year published", raw -> Validator.bookYear(Validator.parseInt("Year", raw)));
+    String author = ask("Author", raw -> Validator.text("Author", raw, 60));
+    int year = ask("Year published", raw -> Validator.bookYear(Validator.parseInt("Year", raw)));
 
-        Book b = libService.addBook(title, author, year);
-        System.out.println("  Added: " + b);
+    Book b = libService.addBook(title, author, year);
+    System.out.println("  Added: " + b);
     }
 
     private void updateBook() throws LibraryException {
