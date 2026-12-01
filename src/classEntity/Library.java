@@ -100,7 +100,7 @@ public class Library {
     }
 
     // search book by author or title
-    public void searchBooks(String title) throws LibraryException {
+    public boolean searchBooks(String title) throws LibraryException {
         System.out.println("\n======Search result======");
         for (Book b : books) {
             if (b.getTitle().toLowerCase().contains(title) || b.getAuthor().toLowerCase().contains(title)) {
@@ -113,9 +113,12 @@ public class Library {
                 });
             }
         }
-
+        if (rows.isEmpty()) {
+            return false;
+        }
         TablePrinter.print(bookHeaders, rows);
         rows.clear();
+        return true;
     }
 
      // shows every book in the list
@@ -131,7 +134,9 @@ public class Library {
                 b.getStatus()
             });
         }
-
+        if (rows.isEmpty()) {
+            return;
+        }
         TablePrinter.print(bookHeaders, rows);
         rows.clear();
     }
@@ -154,7 +159,9 @@ public class Library {
                 });
             }
         }
-
+        if (rows.isEmpty()){
+            return;
+        }
         TablePrinter.print(headers, rows);
         rows.clear();
     }
@@ -176,13 +183,15 @@ public class Library {
                 });
             }
         }
-
+        if (rows.isEmpty()){
+            return;
+        }
         TablePrinter.print(headers, rows);
         rows.clear();
     }
 
     public void listLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned"};
+        String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned", "Status"};
         System.out.println("\n======Listed Loans======");
         
         for (LoanTransaction t : transactions) {
@@ -193,16 +202,19 @@ public class Library {
                 t.getAssignedLender().getName(),
                 String.valueOf(t.getDateLoaned()),
                 String.valueOf(t.getDateDue()),
-                String.valueOf(t.getDateReturned())
+                String.valueOf(t.getDateReturned()),
+                t.getStatus()
             });
         }
-
+        if (rows.isEmpty()){
+            return;
+        }
         TablePrinter.print(headers, rows);
         rows.clear();
     }
 
-    public void trackPendingLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status"};
+    public void listPendingLoans() {
+        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status", "Days Late"};
         System.out.println("\n======Pending Loans======");
         
         for (LoanTransaction t : transactions) {
@@ -213,22 +225,50 @@ public class Library {
                     t.getBorrower().getName(),
                     String.valueOf(t.getDateLoaned()),
                     String.valueOf(t.getDateDue()),
-                    t.getStatus()
+                    t.getStatus(),
+                    String.valueOf(t.getDaysLate())
                 });
             }
         } 
+        if (rows.isEmpty()){
+            return;
+        }
+        TablePrinter.print(headers, rows);
+        rows.clear();
+    }
 
+    public void listOverDueLoans() {
+        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Days Late"};
+        System.out.println("\n======OverDue Loans======");
+        
+        for (LoanTransaction t : transactions) {
+            if (t.isOverdue()) {
+                    rows.add(new String[] {
+                    String.valueOf(t.getId()),
+                    t.getBookLoan().getTitle(),
+                    t.getBorrower().getName(),
+                    String.valueOf(t.getDateLoaned()),
+                    String.valueOf(t.getDateDue()),
+                    String.valueOf(t.getDaysLate())
+                });
+            }
+        } 
+        if (rows.isEmpty()){
+            return;
+        }
         TablePrinter.print(headers, rows);
         rows.clear();
     }
 
     // method lend book
-    public void lendBook(Book bookloan, User borrower, Staff assignedLender) {
+    public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender) {
         if (bookloan.getStatusBool() == false){
-            return;
+            return null;
         }
-        addLoans(new LoanTransaction(nextLoanTransactionId, bookloan, borrower, assignedLender));
+        LoanTransaction t = new LoanTransaction(nextLoanTransactionId, bookloan, borrower, assignedLender);
+        addLoans(t);
         bookloan.setStatus(false);
+        return t;
     }
 
     // lend book (overrides the default users' due date)
@@ -297,6 +337,12 @@ public class Library {
     public List<Book> getBooks() { return Collections.unmodifiableList(books); }
     public List<User> getUsers() { return Collections.unmodifiableList(users); }
     public List<LoanTransaction> getLoans() { return Collections.unmodifiableList(transactions); }
+
+    public boolean hasStaff() {
+        for (User u : users) 
+            if (u instanceof Staff) return true;
+        return false;
+    }
 
     public void load(StudentRegistry reg) throws IOException { FileManager.load(this, reg); }
     public void save(StudentRegistry reg) throws IOException { FileManager.save(this, reg); }

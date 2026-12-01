@@ -1,6 +1,7 @@
 package classEntity;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 public class LoanTransaction {
     private final int id;
@@ -103,6 +104,12 @@ public class LoanTransaction {
     public String getStatus() {
         if (isOverdue()) return "OVERDUE";
         return "BORROWED";
+    }
+
+    /** Days past the due date (0 if on time). Uses today's date if not yet returned. */
+    public long getDaysLate() {
+        LocalDate end = isReturned() ? dateReturned : LocalDate.now();
+        return Math.max(0, ChronoUnit.DAYS.between((dateDue), end));
     }
 
     @Override

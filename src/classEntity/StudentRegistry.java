@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import classManager.TablePrinter;
+
 public class StudentRegistry {
     private String name;
     private final List<Student> students = new ArrayList<>();
+    private List<String[]> rows = new ArrayList<>();
 
     public StudentRegistry() {
         this.name = "Unknown";
@@ -37,6 +40,28 @@ public class StudentRegistry {
     public boolean removeStudent(Library lib, int id) {
         if (!lib.removeUser(id)) return false; 
         return students.removeIf(u -> u.getId() == id);
+    }
+
+    public void listStudents() {
+        String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
+        System.out.println("\n======Enrolled Students======");
+        
+        for (Student s : students) {
+            rows.add(new String[] {
+                        String.valueOf(s.getId()),
+                        s.getName(),
+                        s.getGender(),
+                        String.valueOf(s.getAge()),
+                        s.getPhone(),
+                        s.getCourse(),
+                        String.valueOf(s.getYear())
+                    });
+        }
+        if (rows.isEmpty()){
+            return;
+        }
+        TablePrinter.print(headers, rows);
+        rows.clear();
     }
 
     public List<Student> getStudents() { return Collections.unmodifiableList(students); }

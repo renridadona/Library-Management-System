@@ -3,7 +3,6 @@ package businessLogic;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 
 import classEntity.Book;
 import classEntity.Library;
@@ -73,19 +72,10 @@ public class LibraryBLL extends Library{
     }
 
     @Override 
-    public void searchBooks(String keyword) throws LibraryException {
+    public boolean searchBooks(String keyword) throws LibraryException {
         String k = Validator.required("Keyword", keyword).toLowerCase();
         
-        super.searchBooks(k);
-    }
-
-    // ---- Books ----
-    public void listBooks() {
-        if (getBooks().isEmpty()) {
-            System.out.println("  No books yet.");
-            return;
-        }
-        listBooks();
+        return super.searchBooks(k);
     }
 
     public Book addBook(String title, String author, int year) throws LibraryException {
@@ -134,6 +124,16 @@ public class LibraryBLL extends Library{
         }
     }
 
+    // ---- Show lists ----
+    @Override 
+    public void listBooks() {
+        if (getBooks().isEmpty()) {
+            System.out.println("  No books yet.");
+            return;
+        }
+        super.listBooks();
+    }
+
     @Override 
     public void listStudents() {
         if (getUsers().isEmpty()) {
@@ -152,8 +152,26 @@ public class LibraryBLL extends Library{
         super.listStaff();
     }
 
+    @Override
+    public void listLoans() {
+        checkLoanList();
+        super.listLoans();
+    }
+
+    @Override
+    public void listPendingLoans() {
+        checkLoanList();
+        super.listPendingLoans();
+    }
+
+    @Override
+    public void listOverDueLoans() {
+        checkLoanList();
+        super.listOverDueLoans();
+    }
+
     // ---- Loans ----
-    public void lendBook(int bookId, int borrowerId, int staffId) throws LibraryException {
+    public LoanTransaction lendBook(int bookId, int borrowerId, int staffId) throws LibraryException {
         Book book = requireBook(bookId);
         User borrower = requireUser(borrowerId);
         Staff lender = requireStaff(staffId);
@@ -169,17 +187,18 @@ public class LibraryBLL extends Library{
         if (hasOverdueLoan(borrower))
             throw new LibraryException(borrower.getName() + " has an overdue book and must return it first.");
 
-        super.lendBook(book, borrower, lender);
-        LoanTransaction loan = findActiveLoan(bookId);
+        LoanTransaction loan = super.lendBook(book, borrower, lender);
+        loan = findActiveLoan(bookId);
         if (loan == null)
             throw new LibraryException("The loan could not be created. Please try again.");
         save();
+
+        return loan;
     }
 
     // Todo: add another lendBook validate that utilize the Due Date override
 
-    @Override 
-    public boolean returnBook(int bookId) throws LibraryException {
+    public LoanTransaction recieveBook(int bookId) throws LibraryException {
         Book book = requireBook(bookId);
         LoanTransaction loan = findActiveLoan(bookId);
         if (loan == null) 
@@ -187,16 +206,18 @@ public class LibraryBLL extends Library{
 
         super.returnBook(bookId);
         save();
-        return true;
-    }
-
-    /** Days past the due date (0 if on time). Uses today's date if not yet returned. */
-    public long daysLate(LoanTransaction t) {
-        LocalDate end = t.isReturned() ? t.getDateReturned() : LocalDate.now();
-        return Math.max(0, ChronoUnit.DAYS.between(t.getDateDue(), end));
+        return loan;
     }
 
     // ---- Private Helpers ----
+    private boolean checkLoanList() {
+        if (getLoans().isEmpty()) {
+            System.out.println("  No Loans yet.");
+            return false;
+        }
+        return true;
+    }
+
     private LoanTransaction findActiveLoan(int bookId) {
         for (LoanTransaction t : getLoans())
             if (!t.isReturned() && t.getBookLoan().getId() == bookId) return t;

@@ -1,7 +1,6 @@
 package classManager;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
@@ -95,14 +94,16 @@ public class MainMenu {
                 case 2 -> searchBooks();
                 case 3 -> addBook();
                 case 4 -> updateBook();
-                case 5 -> listStaff();
-                case 6 -> listStudents();
+                case 5 -> listStudents();
+                case 6 -> listStaff();
                 case 7 -> registerStudent();
                 case 8 -> registerStaff();
-                case 9 -> lendBook();
-                case 10 -> returnBook();
-                case 11 -> listLoans();
-                case 12 -> listOverdue();
+                case 9 -> removeLibraryUser();
+                case 10 -> lendBook();
+                case 11 -> returnBook();
+                case 12 -> listLoans();
+                case 13 -> listPendingLoans();
+                case 14 -> listOverdue();
                 default -> System.out.println("  ! Unknown option. Choose 0-12.");
             }
         } catch (CancelledException e) {
@@ -120,10 +121,10 @@ public class MainMenu {
     private void dispatchRegistry(int choice) {
         try {
             switch (choice) {
-                case 1 -> listBooks();
-                case 2 -> searchBooks();
-                case 3 -> addBook();
-                default -> System.out.println("  ! Unknown option. Choose 0-12.");
+                case 1 -> listRegistryStudents();
+                case 2 -> enrolStudent();
+                case 3 -> removeLibraryUser();
+                default -> System.out.println("  ! Unknown option. Choose 0-3.");
             }
         } catch (CancelledException e) {
             System.out.println("  Cancelled.");
@@ -150,12 +151,12 @@ public class MainMenu {
         System.out.println("   6. List all Staff");
         System.out.println("   7. Register student");
         System.out.println("   8. Register staff");
-        System.out.println("   9. Remove student");
-        System.out.println("  10. Remove staff");
+        System.out.println("   9. Remove User");
         System.out.println(" LOANS");
-        System.out.println("  11. Lend book");
-        System.out.println("  12. Return book");
-        System.out.println("  13. List all loans");
+        System.out.println("  10. Lend book");
+        System.out.println("  11. Return book");
+        System.out.println("  12. List all loans");
+        System.out.println("  13. List pending loans");
         System.out.println("  14. List overdue loans");
         System.out.println("   0. Save & exit");
         System.out.println("  99. Switch to Student Registry Menu");
@@ -174,6 +175,33 @@ public class MainMenu {
     }
 
     // =====================================================
+    //  Registry
+    // =====================================================
+    
+    private void listRegistryStudents() {
+        regService.listStudents();
+    }
+
+    private void enrolStudent() throws LibraryException {
+        String name = ask("Name", Validator::name);
+        String gender = ask("Gender (Male/Female/Other)", Validator::gender);
+        int age = ask("Age", raw -> Validator.studentAge(Validator.parseInt("Age", raw)));
+        String phone = ask("Phone", Validator::phone);
+        String course = ask("Course", raw -> Validator.text("Course", raw, 60));
+        int year = ask("Year of study (1-6)", raw -> Validator.studentYear(Validator.parseInt("Year", raw)));
+
+        regService.enrol(libService, libService.getNextUserId(), name, gender, age, phone, course, year);
+        System.out.println("  Enrolled student with ID " + regService.getStudents().getLast().getId() + ".");
+    }
+
+    private void removeRegistryStudent() throws LibraryException {
+        int id = askId("Student ID");
+
+        regService.removeStudent(libService, id);
+        System.out.println("  Removed student with ID " + id + "from registry.");
+    }
+
+    // =====================================================
     //  Books
     // =====================================================
 
@@ -183,9 +211,8 @@ public class MainMenu {
 
     private void searchBooks() throws LibraryException {
         String keyword = ask("Search (title or author)", raw -> Validator.required("Keyword", raw));
-        List<Book> found = libService.searchBooks(keyword);
-        if (found.isEmpty()) System.out.println("  No books match \"" + keyword + "\".");
-        else libService.searchBooks(keyword);
+        if (!libService.searchBooks(keyword)) 
+            System.out.println("  No books match \"" + keyword + "\".");
     }
 
     private void addBook() throws LibraryException {
@@ -223,24 +250,12 @@ public class MainMenu {
         libService.listStudents();
     }
 
-    private void enrolStudent() throws LibraryException {
-        String name = ask("Name", Validator::name);
-        String gender = ask("Gender (Male/Female/Other)", Validator::gender);
-        int age = ask("Age", raw -> Validator.studentAge(Validator.parseInt("Age", raw)));
-        String phone = ask("Phone", Validator::phone);
-        String course = ask("Course", raw -> Validator.text("Course", raw, 60));
-        int year = ask("Year of study (1-6)", raw -> Validator.studentYear(Validator.parseInt("Year", raw)));
-
-        regService.enrol(libService, libService.getNextUserId(), name, gender, age, phone, course, year);
-        System.out.println("  Enrolled student with ID " + regService.getStudents().getLast().getId() + ".");
-    }
-
     private void registerStudent() throws LibraryException {
         int id = askId("Student ID");
         Student s = regService.findStudent(id);
 
         libService.registerStudent(s);
-        System.out.println("  Registered student with ID " + libService.getUsers().getLast().getId() + ".");
+        System.out.println("  Registered student with ID " + s.getId() + ".");
     }
 
     private void registerStaff() throws LibraryException {
@@ -257,6 +272,13 @@ public class MainMenu {
         System.out.println("  Registered staff with ID " + libService.getUsers().getLast().getId() + ".");
     }
 
+    private void removeLibraryUser() throws LibraryException {
+        int id = askId("User ID: ");
+        
+        libService.removeUser(id);
+        System.out.println("  Removed student with ID " + id + "from the library.");
+    }
+
     // =====================================================
     //  Loans
     // =====================================================
@@ -270,66 +292,31 @@ public class MainMenu {
         int borrowerId = askId("Borrower (user) ID");
         int staffId = askId("Lending staff ID");
 
-        LoanTransaction t = libService.issueBook(bookId, borrowerId, staffId);
+        LoanTransaction t = libService.lendBook(bookId, borrowerId, staffId);
         System.out.println("  Loan #" + t.getId() + " created: \"" + t.getBookLoan().getTitle()
                 + "\" -> " + t.getBorrower().getName() + ", due " + t.getDateDue() + ".");
     }
 
     private void returnBook() throws LibraryException {
         int bookId = askId("Book ID to return");
-        LoanTransaction t = libService.receiveBook(bookId);
+        LoanTransaction t = libService.recieveBook(bookId);
         System.out.println("  Returned: \"" + t.getBookLoan().getTitle() + "\" from " + t.getBorrower().getName() + ".");
-        long late = libService.daysLate(t);
+        long late = t.getDaysLate();
         if (late > 0) System.out.println("  Note: returned " + late + " day(s) late.");
     }
 
     private void listLoans() {
-        List<LoanTransaction> loans = libService.getLoans();
-        if (loans.isEmpty()) {
-            System.out.println("  No loans yet.");
-            return;
-        }
-        printLoans(loans);
+        libService.listLoans();
+    }
+
+    private void listPendingLoans() {
+        libService.listPendingLoans();
     }
 
     private void listOverdue() {
-        List<LoanTransaction> overdue = libService.getOverdueLoans();
-        if (overdue.isEmpty()) {
-            System.out.println("  No overdue loans.");
-            return;
-        }
-        printLoans(overdue);
+        libService.listOverDueLoans();
     }
-
-    // =====================================================
-    //  Table printing
-    // =====================================================
-
-    private void printBooks(List<Book> books) {
-        System.out.printf("%-5s %-30s %-22s %-6s %s%n", "ID", "Title", "Author", "Year", "Status");
-        System.out.println("-".repeat(78));
-        for (Book b : books)
-            System.out.printf("%-5d %-30s %-22s %-6d %s%n",
-                    b.getId(), cut(b.getTitle(), 30), cut(b.getAuthor(), 22), b.getYear(), b.getStatus());
-    }
-
-    private void printLoans(List<LoanTransaction> loans) {
-        System.out.printf("%-5s %-24s %-18s %-18s %-11s %-11s %s%n",
-                "ID", "Book", "Borrower", "Lender", "Loaned", "Due", "Returned");
-        System.out.println("-".repeat(104));
-        for (LoanTransaction t : loans) {
-            String returned = t.isReturned() ? t.getDateReturned().toString()
-                    : (libService.isOverdue(t) ? "OVERDUE (" + libService.daysLate(t) + "d)" : "-");
-            System.out.printf("%-5d %-24s %-18s %-18s %-11s %-11s %s%n",
-                    t.getId(), cut(t.getBookLoan().getTitle(), 24), cut(t.getBorrower().getName(), 18),
-                    cut(t.getAssignedLender().getName(), 18), t.getDateLoaned(), t.getDateDue(), returned);
-        }
-    }
-
-    private static String cut(String s, int max) {
-        return s.length() <= max ? s : s.substring(0, max - 1) + "~";
-    }
-
+    
     // =====================================================
     //  Input helpers
     // =====================================================
