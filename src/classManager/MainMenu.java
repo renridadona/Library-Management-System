@@ -123,7 +123,7 @@ public class MainMenu {
             switch (choice) {
                 case 1 -> listRegistryStudents();
                 case 2 -> enrolStudent();
-                case 3 -> removeLibraryUser();
+                case 3 -> removeRegistryStudent();
                 default -> System.out.println("  ! Unknown option. Choose 0-3.");
             }
         } catch (CancelledException e) {
