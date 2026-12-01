@@ -199,6 +199,8 @@ public class MainMenu {
 
         if (regService.removeStudent(libService, id)) {
             System.out.println("  Removed student with ID " + id + " from registry.");
+        } else {
+            System.out.println("  ! No student with ID " + id + " found in registry.");
         }
     }
 
@@ -255,8 +257,11 @@ public class MainMenu {
         int id = askId("Student ID");
         Student s = regService.findStudent(id);
 
-        libService.registerStudent(s);
-        System.out.println("  Registered student with ID " + s.getId() + ".");
+        if (libService.registerStudent(s)) {
+            System.out.println("  Registered student with ID " + s.getId() + ".");
+        } else {
+            System.out.println("  ! Student with ID " + s.getId() + " is already registered in the library.");
+        }
     }
 
     private void registerStaff() throws LibraryException {

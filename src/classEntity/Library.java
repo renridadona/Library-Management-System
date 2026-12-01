@@ -83,6 +83,10 @@ public class Library {
         return nextUserId;
     }
 
+    public void setNextUserId(int nextUserId) {
+        this.nextUserId = nextUserId;
+    }
+
     // find an object and return it from the id
     public Book findBook(int id) {
         for (Book b : books) if (b.getId() == id) return b;

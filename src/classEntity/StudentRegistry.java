@@ -28,6 +28,8 @@ public class StudentRegistry {
         Student s = new Student(id, name, gender, age, phone, course, year);
         if (findStudent(id) != null || lib.findUser(id) != null) return false; // unique ID and checks for duplicate ID in library
         students.add(s);
+        if (s.getId() >= lib.getNextUserId())
+            lib.setNextUserId(s.getId() + 1); // ensures that the next user ID in the library is always greater than the last enrolled student ID
         return true;
     }
 

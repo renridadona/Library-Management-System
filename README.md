@@ -7,7 +7,7 @@ Starting alone btw, team busy heal. Have not tested yet cause just done everythi
 - Week1: List Class and class attributes, analyze classes relationships, implement the initial skeleton of the classes (Completed)
 - Week2: Implement the core features, menu, and apply the required OOP concepts. Plus Validation, error handling and Extra features if there's time. (In progress)
     - Implement file management for perminent storage (Completed)
-- Week3: Extra features and testing. Then we start documentation and presentation slides.
+- Week3: Extra features and testing. Then we start documentation and presentation slides. (In progress)
 - Week4: Continue with documentation and polishing plus presentation practice.
 
 ## Core Features
@@ -118,4 +118,4 @@ Because we have not implement any menu inside `Main()`, we have tested it with a
 
 ## Test
 
-Testing testing testing testing
+HUSS HUSS HUSS
