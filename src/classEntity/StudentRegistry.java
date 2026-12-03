@@ -9,7 +9,6 @@ import classManager.TablePrinter;
 public class StudentRegistry {
     private String name;
     private final List<Student> students = new ArrayList<>();
-    private List<String[]> rows = new ArrayList<>();
 
     public StudentRegistry() {
         this.name = "Unknown";
@@ -23,6 +22,7 @@ public class StudentRegistry {
         return name;
     }
 
+    // Business logic
     // students must be enrolled into the registry first before they are able to be registered into the library
     public boolean enrol(Library lib, int id, String name, String gender, int age, String phone, String course, int year) {
         Student s = new Student(id, name, gender, age, phone, course, year);
@@ -33,17 +33,20 @@ public class StudentRegistry {
         return true;
     }
 
+    // Data access
     public Student findStudent(int id) {
         for (Student s : students) if (s.getId() == id) return s;
         return null;
     }
 
+    // Data access
     // removes the student from both the library and registry
     public boolean removeStudent(Library lib, int id) {
         lib.removeUser(id);
         return students.removeIf(u -> u.getId() == id);
     }
 
+    // Data access
     public void listStudents() {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
         System.out.println("\n======Enrolled Students======");
