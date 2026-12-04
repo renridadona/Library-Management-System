@@ -32,13 +32,15 @@ public class LoanTransaction {
             this.dateReturned = null;
     }
 
-    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue) {
+    // used for loading from file
+    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
         this.id = id;
         this.bookLoan = bookloan;
         this.borrower = borrower;
         this.assignedLender = assignedLender;
         this.dateLoaned = dateLoaned;
         this.dateDue = dateDue;
+        this.dateReturned = dateReturned;
     }
 
     public int getId() {

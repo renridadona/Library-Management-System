@@ -3,7 +3,6 @@ package classManager;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -39,8 +38,6 @@ public class FileManager {
                             b.getAuthor() + splitIndicatorWrite + 
                             b.getYear() + splitIndicatorWrite + 
                             b.getStatus());
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
 
         // Save list to students.txt
@@ -53,8 +50,6 @@ public class FileManager {
                             s.getPhone()  + splitIndicatorWrite + 
                             s.getCourse() + splitIndicatorWrite + 
                             s.getYear());
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
 
         // Save list to users.txt - contains both Students and Staff
@@ -65,8 +60,6 @@ public class FileManager {
                 // Then join them here
                 // Student type only stores two attributes - MEMBER and id
                 out.println(String.join(splitIndicatorWrite, u.toFields()));
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
 
         // Save list to loans.txt - all loanTransactions will live here
@@ -81,12 +74,10 @@ public class FileManager {
                             t.getDateDue() + splitIndicatorWrite + 
                             returned);
             } 
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
     }
 
-    public static void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException {
+    public static void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException, LibraryException {
         // Load registry
         if (Files.exists(STUDENTS_FILE)) {
             for (String line : Files.readAllLines(STUDENTS_FILE)) {
@@ -185,19 +176,14 @@ public class FileManager {
                     Staff assignedLender = lib.requireStaff(Integer.parseInt(p[3]));
                     LocalDate dateLoaned = LocalDate.parse(p[4]);
                     LocalDate dateDue = LocalDate.parse(p[5]);
+                    LocalDate dateReturned = p[6].isEmpty() ? null : LocalDate.parse(p[6]);
                     
                     if (bookLoan == null || borrower == null || assignedLender == null) {
                         System.out.println("Loan refers to a missing record, skipping: " + line);
                         continue;
                     }
-                    
-                    LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue);
 
-                    if (!p[6].isEmpty()) {
-                        t.setDateReturned(LocalDate.parse(p[6]));
-                    }
-
-                    lib.addLoans(t);
+                    lib.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
 
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException | DateTimeParseException e) {
                     System.out.println("Skipping bad line: " + line);

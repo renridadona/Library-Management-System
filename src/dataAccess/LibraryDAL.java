@@ -28,6 +28,10 @@ public class LibraryDAL {
     public LibraryDAL() {
         library = null;
     }
+    
+    public String getName() {
+        return library.getName();
+    }
 
     public int getNextBookId() {
         return library.getNextBookId();
@@ -97,7 +101,7 @@ public class LibraryDAL {
         return true;
     }
 
-     // shows every book in the list
+    // shows every book in the list
     public void listBooks() {
         System.out.println("\n======Listed Books======");
         
@@ -241,10 +245,10 @@ public class LibraryDAL {
         if (bookloan.getStatusBool() == false){
             return null;
         }
-        LoanTransaction t = new LoanTransaction(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender);
-        addLoans(t);
+        addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender);
         bookloan.setStatus(false);
-        return t;
+
+        return library.getLoans().getLast();
     }
 
     // lend book (overrides the default users' due date)
@@ -252,7 +256,7 @@ public class LibraryDAL {
         if (bookloan.getStatusBool() == false){
             return;
         }
-        addLoans(new LoanTransaction(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, LocalDate.now(), DateDue));
+        addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, LocalDate.now(), DateDue, null);
         bookloan.setStatus(false);
     }
 
@@ -280,7 +284,6 @@ public class LibraryDAL {
         return b;
     }
 
-    // Business logic
     public void addUser(User s) {
         library.getUsers().add(s);
         if (s.getId() >= library.getNextUserId())
@@ -288,9 +291,11 @@ public class LibraryDAL {
     }
 
     // add staff into the list (composition)
-    public boolean hireStaff(StudentRegistryBLL reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) {
+    public boolean hireStaff(StudentRegistryBLL reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) 
+        throws LibraryException
+    {
         User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary);
-        if (findUser(s.getId()) != null | reg.findStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
+        if (findUser(s.getId()) != null | reg.requireStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
         addUser(s);
         return true;
     }
@@ -303,7 +308,15 @@ public class LibraryDAL {
     }
 
     // create the transaction
-    public void addLoans(LoanTransaction t) {
+    public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender) {
+        LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender);
+        library.getLoans().add(t);
+        if (t.getId() >= library.getNextLoanTransactionId()) 
+            library.setNextLoanTransactionId(t.getId() + 1);
+    }
+
+    public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
+        LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
         library.getLoans().add(t);
         if (t.getId() >= library.getNextLoanTransactionId()) 
             library.setNextLoanTransactionId(t.getId() + 1);
@@ -314,12 +327,6 @@ public class LibraryDAL {
         for (LoanTransaction t : library.getLoans())
             if (t.getBorrower().getId() == id && !t.isReturned()) return false;
         return library.getUsers().removeIf(u -> u.getId() == id);
-    }
-
-    public boolean hasStaff() {
-        for (User u : library.getUsers()) 
-            if (u instanceof Staff) return true;
-        return false;
     }
 
     public LoanTransaction findActiveLoan(int bookId) {
@@ -345,7 +352,7 @@ public class LibraryDAL {
     public List<User> getUsers() { return library.getUsers(); }
     public List<LoanTransaction> getLoans() { return library.getLoans(); }
 
-    public void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException { FileManager.load(lib, reg); }
+    public void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException, LibraryException { FileManager.load(lib, reg); }
     public void save(LibraryBLL lib, StudentRegistryBLL reg) throws IOException { FileManager.save(lib, reg); }
 }
 

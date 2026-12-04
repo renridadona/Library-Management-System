@@ -11,16 +11,23 @@ import dataAccess.StudentRegistryDAL;
 public class StudentRegistryBLL
 {
     private final StudentRegistryDAL regDAL;
-    private final LibraryBLL lib;
+    private LibraryBLL lib;
 
     public StudentRegistryBLL() {
         regDAL = null;
         lib = null;
     }
 
-    public StudentRegistryBLL(String name, LibraryBLL lib) {
+    public StudentRegistryBLL(String name) {
         regDAL =  new StudentRegistryDAL(name);
+    }
+
+    public void setLibrary(LibraryBLL lib) {
         this.lib = lib;
+    }
+
+    public String getName() {
+        return regDAL.getName();
     }
 
     public void listStudents() {
@@ -32,7 +39,7 @@ public class StudentRegistryBLL
     }
 
     public boolean enrol(int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
-        id = lib.requireFreeUserId(id);
+        id = (lib.requireFreeUserId(id) == 0) ? lib.getNextUserId() : id;
         name = Validator.name(name);
         gender = Validator.gender(gender);
         age = Validator.studentAge(age);
@@ -49,6 +56,13 @@ public class StudentRegistryBLL
         Student s = regDAL.findStudent(id);
         if (s == null) throw new LibraryException("No student found with ID " + id + ".");
         return s;
+    }
+
+    public boolean removeStudent(int id) throws LibraryException {
+        if (!regDAL.removeStudent(lib, id)) {
+            throw new LibraryException("No student with ID " + id + " to remove");
+        }
+        return true;
     }
 
     public List<Student> getStudents() { return regDAL.getStudents(); }

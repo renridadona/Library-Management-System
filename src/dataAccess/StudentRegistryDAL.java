@@ -6,6 +6,7 @@ import java.util.List;
 import businessLogic.LibraryBLL;
 import classEntity.Student;
 import classEntity.StudentRegistry;
+import classManager.LibraryException;
 import classManager.TablePrinter;
 
 public class StudentRegistryDAL {
@@ -21,11 +22,15 @@ public class StudentRegistryDAL {
         registry = new StudentRegistry(name);
     }
 
+    public String getName() {
+        return registry.getName();
+    }
+
     // Business logic
     // students must be enrolled into the registry first before they are able to be registered into the library
-    public boolean enrol(LibraryBLL lib, int id, String name, String gender, int age, String phone, String course, int year) {
+    public boolean enrol(LibraryBLL lib, int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
         Student s = new Student(id, name, gender, age, phone, course, year);
-        if (findStudent(id) != null || lib.findUser(id) != null) return false; // unique ID and checks for duplicate ID in library
+        if (findStudent(id) != null || lib.requireUser(id) != null) return false; // unique ID and checks for duplicate ID in library
         registry.getStudents().add(s);
         if (!lib.incrementUserId(s)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
         return true;
@@ -39,7 +44,7 @@ public class StudentRegistryDAL {
 
     // Data access
     // removes the student from both the library and registry
-    public boolean removeStudent(LibraryDAL lib, int id) {
+    public boolean removeStudent(LibraryBLL lib, int id) throws LibraryException {
         lib.removeUser(id);
         return registry.getStudents().removeIf(u -> u.getId() == id);
     }

@@ -17,21 +17,28 @@ import dataAccess.LibraryDAL;
 public class LibraryBLL{
 
     private final LibraryDAL libDAL;
-    private final StudentRegistryBLL reg;
+    private StudentRegistryBLL reg;
 
     public LibraryBLL() {
         libDAL = null;
         reg = null;
     }
 
-    public LibraryBLL(int id, String name, String location, String contactNumber, int yearEst, StudentRegistryBLL reg) {
+    public LibraryBLL(int id, String name, String location, String contactNumber, int yearEst) {
         libDAL = new LibraryDAL(id, name, location, contactNumber, yearEst);
+    }
+
+    public void setRegistry(StudentRegistryBLL reg) {
         this.reg = reg;
     }
-    // =====================================================================
-    //  Business logic with validation (used by the menu)
-    //  Every rule failure throws a LibraryException with a readable message.
-    // =====================================================================
+
+    public String getName() {
+        return libDAL.getName();
+    }
+
+    public int getNextUserId() {
+        return libDAL.getNextUserId();
+    }
 
     /** Start the console menu. */
     public void run() { new MainMenu(this, reg).run(); }
@@ -102,7 +109,7 @@ public class LibraryBLL{
         author = Validator.text("Author", author, 60);
         year = Validator.bookYear(year);
 
-         Book book;
+        Book book;
 
         if (id != 0) 
             book = libDAL.addBook(id, title, author, year, status);
@@ -129,7 +136,6 @@ public class LibraryBLL{
     }
 
     // ---- Users ----
-    // Since register student accepts an object, there's no point of putting it in the logic
     public boolean registerStudent(Student s) throws LibraryException{
         if (libDAL.registerStudent(s)) 
             throw new LibraryException("Unable to register Student: " + s.getName());
@@ -139,7 +145,7 @@ public class LibraryBLL{
 
     public boolean hireStaff(int id, String name, String gender, int age, String phone,
         LocalDate hiredDate, String position, double salary) throws LibraryException {
-        id = requireFreeUserId(id);
+        id = (requireFreeUserId(id) == 0) ? libDAL.getNextUserId() : id;
         name = Validator.name(name);
         gender = Validator.gender(gender);
         age = Validator.staffAge(age);
@@ -150,6 +156,13 @@ public class LibraryBLL{
 
         if (!libDAL.hireStaff(reg, id, name, gender, age, phone, hired, position, salary)) {
             throw new LibraryException("Unable to create Staff: " + name);
+        }
+        return true;
+    }
+
+    public boolean removeUser(int id) throws LibraryException{
+        if (!libDAL.removeUser(id)) {
+            throw new LibraryException("No user with ID " + id + " to remove");
         }
         return true;
     }
@@ -220,6 +233,10 @@ public class LibraryBLL{
         return loan;
     }
 
+    public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
+        libDAL.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
+    }
+
     // Todo: add another lendBook validate that utilize the Due Date override
 
     public LoanTransaction recieveBook(int bookId) throws LibraryException {
@@ -238,6 +255,20 @@ public class LibraryBLL{
         if (requireUser(id) != null && reg.requireStudent(id) != null)
             throw new LibraryException("A user with ID " + id + " already exists.");
         return id;
+    }
+
+    public boolean hasStaff() {
+        for (User u : getUsers()) 
+            if (u instanceof Staff) return true;
+        return false;
+    }
+
+    public boolean incrementUserId(Student s) {
+        if (s.getId() >= libDAL.getNextUserId()) {
+            libDAL.setNextUserId(s.getId() + 1);
+            return true;
+        }
+        return false;
     }
 
     public List<Book> getBooks() { return libDAL.getBooks(); }
@@ -261,11 +292,4 @@ public class LibraryBLL{
         return phone;
     }
 
-    public boolean incrementUserId(Student s) {
-        if (s.getId() >= libDAL.getNextUserId()) {
-            libDAL.setNextUserId(s.getId() + 1);
-            return true;
-        }
-        return false;
-    }
 }
