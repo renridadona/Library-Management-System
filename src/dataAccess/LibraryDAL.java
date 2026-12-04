@@ -5,12 +5,13 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import businessLogic.LibraryBLL;
+import businessLogic.StudentRegistryBLL;
 import classEntity.Book;
 import classEntity.Library;
 import classEntity.LoanTransaction;
 import classEntity.Staff;
 import classEntity.Student;
-import classEntity.StudentRegistry;
 import classEntity.User;
 import classManager.FileManager;
 import classManager.LibraryException;
@@ -26,6 +27,30 @@ public class LibraryDAL {
     
     public LibraryDAL() {
         library = null;
+    }
+
+    public int getNextBookId() {
+        return library.getNextBookId();
+    }
+
+    public int getNextLoanTransactionId() {
+        return library.getNextLoanTransactionId();
+    }
+
+    public int getNextUserId() {
+        return library.getNextUserId();
+    }
+
+    public void setNextBookId(int nextBookId) {
+        library.setNextBookId(nextBookId);
+    }
+
+    public void setNextLoanTransactionId(int nextLoanTransactionId) {
+        library.setNextLoanTransactionId(nextLoanTransactionId);
+    }
+
+    public void setNextUserId(int nextUserId) {
+        library.setNextUserId(nextUserId);
     }
     
     public LibraryDAL(int id, String name, String location, String contactNumber, int yearEst) {
@@ -243,13 +268,16 @@ public class LibraryDAL {
     }
 
     // add new library.getBooks() into the library
-    public boolean addBook(Book b) {
-        if (findBook(b.getId()) != null) return false;
+    public Book addBook(int id, String title, String author, int year, boolean status) {
+        Book b = new Book(id, title, author, year, status);
+
+        if (findBook(b.getId()) != null) return null;
         library.getBooks().add(b);
+
         library.setCapacity(library.getCapacity() + 1);
         if (b.getId() >= library.getNextBookId()) 
             library.setNextBookId(b.getId() + 1);
-        return true;
+        return b;
     }
 
     // Business logic
@@ -260,7 +288,7 @@ public class LibraryDAL {
     }
 
     // add staff into the list (composition)
-    public boolean hireStaff(StudentRegistryDAL reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) {
+    public boolean hireStaff(StudentRegistryBLL reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) {
         User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary);
         if (findUser(s.getId()) != null | reg.findStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
         addUser(s);
@@ -294,7 +322,30 @@ public class LibraryDAL {
         return false;
     }
 
-    public void load(StudentRegistry reg) throws IOException { FileManager.load(library, reg); }
-    public void save(StudentRegistry reg) throws IOException { FileManager.save(library, reg); }
+    public LoanTransaction findActiveLoan(int bookId) {
+        for (LoanTransaction t : getLoans())
+            if (!t.isReturned() && t.getBookLoan().getId() == bookId) return t;
+        return null;
+    }
+
+    public int countActiveLoans(User u) {
+        int count = 0;
+        for (LoanTransaction t : getLoans())
+            if (!t.isReturned() && t.getBorrower().getId() == u.getId()) count++;
+        return count;
+    }
+
+    public boolean hasOverdueLoan(User u) {
+        for (LoanTransaction t : getLoans())
+            if (t.getBorrower().getId() == u.getId() && t.isOverdue()) return true;
+        return false;
+    }
+
+    public List<Book> getBooks() { return (library.getBooks()); }
+    public List<User> getUsers() { return library.getUsers(); }
+    public List<LoanTransaction> getLoans() { return library.getLoans(); }
+
+    public void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException { FileManager.load(lib, reg); }
+    public void save(LibraryBLL lib, StudentRegistryBLL reg) throws IOException { FileManager.save(lib, reg); }
 }
 

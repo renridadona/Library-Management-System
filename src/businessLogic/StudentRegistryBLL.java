@@ -1,22 +1,63 @@
 package businessLogic;
 
-import classEntity.StudentRegistry;
+import java.util.List;
 
-public class StudentRegistryBLL extends StudentRegistry {
+import classEntity.Student;
+import classEntity.User;
+import classManager.LibraryException;
+import classManager.Validator;
+import dataAccess.StudentRegistryDAL;
+
+public class StudentRegistryBLL
+{
+    private final StudentRegistryDAL regDAL;
+    private final LibraryBLL lib;
+
     public StudentRegistryBLL() {
-        super();
+        regDAL = null;
+        lib = null;
     }
 
-    public StudentRegistryBLL(String name) {
-        super(name);
+    public StudentRegistryBLL(String name, LibraryBLL lib) {
+        regDAL =  new StudentRegistryDAL(name);
+        this.lib = lib;
     }
 
-    @Override 
     public void listStudents() {
         if (getStudents().isEmpty()) {
             System.out.println("  No Students yet.");
             return;
         }
-        super.listStudents();
+        regDAL.listStudents();
+    }
+
+    public boolean enrol(int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
+        id = lib.requireFreeUserId(id);
+        name = Validator.name(name);
+        gender = Validator.gender(gender);
+        age = Validator.studentAge(age);
+        phone = requireUniquePhone(phone);
+        course = Validator.text("Course", course, 100);
+        year = Validator.studentYear(year);
+
+        if (requireStudent(id) != null || lib.requireUser(id) != null) return false; // unique ID and checks for duplicate ID in library
+        if (!regDAL.enrol(lib, id, name, gender, age, phone, course, year)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+        return true;
+    }
+
+    public Student requireStudent(int id) throws LibraryException{
+        Student s = regDAL.findStudent(id);
+        if (s == null) throw new LibraryException("No student found with ID " + id + ".");
+        return s;
+    }
+
+    public List<Student> getStudents() { return regDAL.getStudents(); }
+
+    private String requireUniquePhone(String raw) throws LibraryException {
+        String phone = Validator.phone(raw);
+        for (User u : regDAL.getStudents())
+            if (phone.equals(u.getPhone()))
+                throw new LibraryException("Phone " + phone + " is already registered to " + u.getName() + ".");
+        return phone;
     }
 }

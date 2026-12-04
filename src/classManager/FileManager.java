@@ -8,12 +8,12 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
+import businessLogic.LibraryBLL;
+import businessLogic.StudentRegistryBLL;
 import classEntity.Book;
-import classEntity.Library;
 import classEntity.LoanTransaction;
 import classEntity.Staff;
 import classEntity.Student;
-import classEntity.StudentRegistry;
 import classEntity.User;
 
 public class FileManager {
@@ -27,7 +27,7 @@ public class FileManager {
     private static final String splitIndicatorWrite = "|";
     private static final String splitIndicatorRead = "\\|";
 
-    public static void save(Library lib, StudentRegistry reg) throws IOException {
+    public static void save(LibraryBLL lib, StudentRegistryBLL reg) throws IOException {
         // Create a directory if there is none
         Files.createDirectories(STORAGE);
 
@@ -86,7 +86,7 @@ public class FileManager {
         }
     }
 
-    public static void load(Library lib, StudentRegistry reg) throws IOException {
+    public static void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException {
         // Load registry
         if (Files.exists(STUDENTS_FILE)) {
             for (String line : Files.readAllLines(STUDENTS_FILE)) {
@@ -100,7 +100,7 @@ public class FileManager {
                     String course = p[5];
                     int year = Integer.parseInt(p[6]);
 
-                    if (!reg.enrol(lib, id, name, gender, age, phone, course, year))
+                    if (!reg.enrol(id, name, gender, age, phone, course, year))
                         System.out.print("Duplicate ID, skipping: " + line);
                     
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -120,9 +120,7 @@ public class FileManager {
                     int year = Integer.parseInt(p[3]);
                     boolean status = p[4].equals("Available") ? true : false;
 
-                    Book b = new Book(id, title, author, year, status);
-
-                    if (!lib.addBook(b))
+                    if (lib.addBook(id, title, author, year, status) == null)
                         System.out.print("Duplicate ID, skipping: " + line);
 
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -153,13 +151,13 @@ public class FileManager {
                             String position = p[7];
                             double salary = Double.parseDouble(p[8]);
 
-                            if (!lib.hireStaff(reg, id, name, gender, age, phone, hiredDate, position, salary))
+                            if (!lib.hireStaff(id, name, gender, age, phone, hiredDate, position, salary))
                                 System.out.println("Duplicate ID, skipping: " + line);
                             break;
 
                         case "MEMBER":
                             // Takes the id and find the student inside the registry
-                            Student s = reg.findStudent(Integer.parseInt(p[1]));
+                            Student s = reg.requireStudent(Integer.parseInt(p[1]));
                             
                             if (!lib.registerStudent(s)) {
                                 System.out.print("Duplicate ID, skipping: " + line);
@@ -182,9 +180,9 @@ public class FileManager {
                 try {
                     String[] p = line.split(splitIndicatorRead, -1);
                     int id = Integer.parseInt(p[0]);
-                    Book bookLoan = lib.findBook(Integer.parseInt(p[1]));
-                    User borrower = lib.findUser(Integer.parseInt(p[2]));
-                    Staff assignedLender = lib.findStaff(Integer.parseInt(p[3]));
+                    Book bookLoan = lib.requireBook(Integer.parseInt(p[1]));
+                    User borrower = lib.requireUser(Integer.parseInt(p[2]));
+                    Staff assignedLender = lib.requireStaff(Integer.parseInt(p[3]));
                     LocalDate dateLoaned = LocalDate.parse(p[4]);
                     LocalDate dateDue = LocalDate.parse(p[5]);
                     

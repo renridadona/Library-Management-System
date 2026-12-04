@@ -5,10 +5,10 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 import businessLogic.LibraryBLL;
+import businessLogic.StudentRegistryBLL;
 import classEntity.Book;
 import classEntity.LoanTransaction;
 import classEntity.Student;
-import classEntity.StudentRegistry;
 
 // ===== Console menu (started by Library.run()) =====
 
@@ -19,7 +19,7 @@ import classEntity.StudentRegistry;
 public class MainMenu {
 
     private final LibraryBLL libService;
-    private final StudentRegistry regService;
+    private final StudentRegistryBLL regService;
     private final Scanner in = new Scanner(System.in);
 
     private static boolean libraryMode = true;
@@ -32,7 +32,7 @@ public class MainMenu {
         T parse(String raw) throws LibraryException;
     }
 
-    public MainMenu(LibraryBLL lib, StudentRegistry reg) {
+    public MainMenu(LibraryBLL lib, StudentRegistryBLL reg) {
         this.libService = lib;
         this.regService = reg;
     }
