@@ -1,4 +1,4 @@
-package classManager;
+package library.util;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -7,17 +7,18 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-import businessLogic.LibraryBLL;
-import businessLogic.StudentRegistryBLL;
-import classEntity.Book;
-import classEntity.LoanTransaction;
-import classEntity.Staff;
-import classEntity.Student;
-import classEntity.User;
+import library.exception.LibraryException;
+import library.model.Book;
+import library.model.LoanTransaction;
+import library.model.Staff;
+import library.model.Student;
+import library.model.User;
+import library.service.LibraryService;
+import library.service.StudentRegistryService;
 
 public class FileManager {
     // Saves in storage in the root directory
-    private static final Path STORAGE = Path.of("storage");
+    private static final Path STORAGE = Path.of("src/library/storage");
     private static final Path BOOKS_FILE = STORAGE.resolve("books.txt");
     private static final Path STUDENTS_FILE = STORAGE.resolve("students.txt");
     private static final Path USERS_FILE = STORAGE.resolve("users.txt");
@@ -26,7 +27,7 @@ public class FileManager {
     private static final String splitIndicatorWrite = "|";
     private static final String splitIndicatorRead = "\\|";
 
-    public static void save(LibraryBLL lib, StudentRegistryBLL reg) throws IOException {
+    public static void save(LibraryService lib, StudentRegistryService reg) throws IOException {
         // Create a directory if there is none
         Files.createDirectories(STORAGE);
 
@@ -77,7 +78,7 @@ public class FileManager {
         }
     }
 
-    public static void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException, LibraryException {
+    public static void load(LibraryService lib, StudentRegistryService reg) throws IOException, LibraryException {
         // Load registry
         if (Files.exists(STUDENTS_FILE)) {
             for (String line : Files.readAllLines(STUDENTS_FILE)) {
@@ -148,7 +149,7 @@ public class FileManager {
 
                         case "MEMBER":
                             // Takes the id and find the student inside the registry
-                            Student s = reg.requireStudent(Integer.parseInt(p[1]));
+                            Student s = reg.findStudent(Integer.parseInt(p[1]));
                             
                             if (!lib.registerStudent(s)) {
                                 System.out.print("Duplicate ID, skipping: " + line);

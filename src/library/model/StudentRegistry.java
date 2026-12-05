@@ -1,7 +1,6 @@
-package classEntity;
+package library.model;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class StudentRegistry {
@@ -20,5 +19,5 @@ public class StudentRegistry {
         return name;
     }
 
-    public List<Student> getStudents() { return Collections.unmodifiableList(students); }
+    public List<Student> getStudents() { return students; }
 }

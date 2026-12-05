@@ -1,4 +1,4 @@
-package classEntity;
+package library.model;
 
 public class Book {
     private int id;

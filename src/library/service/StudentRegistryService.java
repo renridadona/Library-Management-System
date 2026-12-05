@@ -1,0 +1,78 @@
+package library.service;
+
+import java.util.Collections;
+import java.util.List;
+
+import library.exception.LibraryException;
+import library.model.Student;
+import library.model.User;
+import library.repository.StudentRegistryRepository;
+import library.util.Validator;
+
+public class StudentRegistryService
+{
+    private final StudentRegistryRepository regRepo;
+    private LibraryService libService;
+
+    public StudentRegistryService() {
+        regRepo = null;
+        libService = null;
+    }
+
+    public StudentRegistryService(String name) {
+        regRepo =  new StudentRegistryRepository(name);
+    }
+
+    public void setLibrary(LibraryService libService) {
+        this.libService = libService;
+    }
+
+    public String getName() {
+        return regRepo.getName();
+    }
+
+    public void listStudents() {
+        if (getStudents().isEmpty()) {
+            System.out.println("  No Students yet.");
+            return;
+        }
+        regRepo.listStudents();
+    }
+
+    public boolean enrol(int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
+        id = (libService.requireFreeUserId(id) == 0) ? libService.getNextUserId() : id;
+        name = Validator.name(name);
+        gender = Validator.gender(gender);
+        age = Validator.studentAge(age);
+        phone = requireUniquePhone(phone);
+        course = Validator.text("Course", course, 100);
+        year = Validator.studentYear(year);
+
+        if (findStudent(id) != null || libService.findUser(id) != null) return false; // unique ID and checks for duplicate ID in library
+        if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+        return true;
+    }
+
+    public Student findStudent(int id) throws LibraryException{
+        return regRepo.findStudent(id);
+        // if (s != null) throw new LibraryException("No student found with ID " + id + ".");
+        // return s;
+    }
+
+    public boolean removeStudent(int id) throws LibraryException {
+        if (!regRepo.removeStudent(libService, id)) {
+            throw new LibraryException("No student with ID " + id + " to remove");
+        }
+        return true;
+    }
+
+    public List<Student> getStudents() { return Collections.unmodifiableList(regRepo.getStudents()); }
+
+    private String requireUniquePhone(String raw) throws LibraryException {
+        String phone = Validator.phone(raw);
+        for (User u : regRepo.getStudents())
+            if (phone.equals(u.getPhone()))
+                throw new LibraryException("Phone " + phone + " is already registered to " + u.getName() + ".");
+        return phone;
+    }
+}

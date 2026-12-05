@@ -1,51 +1,52 @@
-package businessLogic;
+package library.service;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 
-import classEntity.Book;
-import classEntity.LoanTransaction;
-import classEntity.Staff;
-import classEntity.Student;
-import classEntity.User;
-import classManager.LibraryException;
-import classManager.MainMenu;
-import classManager.Validator;
-import dataAccess.LibraryDAL;
+import library.exception.LibraryException;
+import library.model.Book;
+import library.model.LoanTransaction;
+import library.model.Staff;
+import library.model.Student;
+import library.model.User;
+import library.repository.LibraryRepository;
+import library.ui.MainMenu;
+import library.util.Validator;
 
-public class LibraryBLL{
+public class LibraryService{
 
-    private final LibraryDAL libDAL;
-    private StudentRegistryBLL reg;
+    private final LibraryRepository libRepo;
+    private StudentRegistryService regService;
 
-    public LibraryBLL() {
-        libDAL = null;
-        reg = null;
+    public LibraryService() {
+        libRepo = null;
+        regService = null;
     }
 
-    public LibraryBLL(int id, String name, String location, String contactNumber, int yearEst) {
-        libDAL = new LibraryDAL(id, name, location, contactNumber, yearEst);
+    public LibraryService(int id, String name, String location, String contactNumber, int yearEst) {
+        libRepo = new LibraryRepository(id, name, location, contactNumber, yearEst);
     }
 
-    public void setRegistry(StudentRegistryBLL reg) {
-        this.reg = reg;
+    public void setRegistry(StudentRegistryService regService) {
+        this.regService = regService;
     }
 
     public String getName() {
-        return libDAL.getName();
+        return libRepo.getName();
     }
 
     public int getNextUserId() {
-        return libDAL.getNextUserId();
+        return libRepo.getNextUserId();
     }
 
     /** Start the console menu. */
-    public void run() { new MainMenu(this, reg).run(); }
+    public void run() { new MainMenu(this, regService).run(); }
 
     public void load() throws LibraryException {
         try {
-            libDAL.load(this, reg);
+            libRepo.load(this, regService);
         } catch (IOException e) {
             throw new LibraryException("Could not read the data files: " + e.getMessage(), e);
         }
@@ -53,7 +54,7 @@ public class LibraryBLL{
 
     public void save() throws LibraryException {
         try {
-            libDAL.save(this, reg);
+            libRepo.save(this, regService);
         } catch (IOException e) {
             throw new LibraryException("Could not save to disk: " + e.getMessage(), e);
         }
@@ -61,23 +62,35 @@ public class LibraryBLL{
 
     // ---- Lookups ----
     public Book requireBook(int id) throws LibraryException {
-        Book b = libDAL.findBook(id);
+        Book b = findBook(id);
         if (b == null) throw new LibraryException("No book found with ID " + id + ".");
         return b;
     }
 
     public User requireUser(int id) throws LibraryException {
-        User u = libDAL.findUser(id);
+        User u = findUser(id);
         if (u == null) throw new LibraryException("No user found with ID " + id + ".");
         return u;
     }
 
     public Staff requireStaff(int id) throws LibraryException {
         User u = requireUser(id);
-        Staff s = libDAL.findStaff(id);
+        Staff s = findStaff(id);
         if (s == null)
             throw new LibraryException(u.getName() + " (ID " + id + ") is not a staff member and cannot lend books.");
         return s;
+    }
+
+    public Book findBook(int id) {
+        return libRepo.findBook(id);
+    }
+
+    public User findUser(int id) {
+        return libRepo.findUser(id);
+    }
+
+    public Staff findStaff(int id) {
+        return libRepo.findStaff(id);
     }
 
 
@@ -85,16 +98,16 @@ public class LibraryBLL{
     public boolean searchBooks(String keyword) throws LibraryException {
         String k = Validator.required("Keyword", keyword).toLowerCase();
         
-        return libDAL.searchBooks(k);
+        return libRepo.searchBooks(k);
     }
 
     public Book addBook(String title, String author, int year) throws LibraryException {
-        int id = libDAL.getNextBookId();
+        int id = libRepo.getNextBookId();
         title = Validator.text("Title", title, 250);
         author = Validator.text("Author", author, 60);
         year = Validator.bookYear(year);
 
-        Book book = libDAL.addBook(id, title, author, year, true);
+        Book book = libRepo.addBook(id, title, author, year, true);
 
         if (book == null)
             throw new LibraryException("A book with ID " + id + " already exists.");
@@ -104,7 +117,7 @@ public class LibraryBLL{
 
     // Used when repopulating the objects from the file
     public Book addBook(int id, String title, String author, int year, boolean status) throws LibraryException {
-        id = requireBook(id) == null ? id : 0;
+        id = findBook(id) == null ? id : 0;
         title = Validator.text("Title", title, 250);
         author = Validator.text("Author", author, 60);
         year = Validator.bookYear(year);
@@ -112,11 +125,9 @@ public class LibraryBLL{
         Book book;
 
         if (id != 0) 
-            book = libDAL.addBook(id, title, author, year, status);
+            book = libRepo.addBook(id, title, author, year, status);
         else
             throw new LibraryException("A book with ID " + (id) + " already exists.");
-
-        save();
         return book;
     }
 
@@ -137,15 +148,14 @@ public class LibraryBLL{
 
     // ---- Users ----
     public boolean registerStudent(Student s) throws LibraryException{
-        if (libDAL.registerStudent(s)) 
+        if (!libRepo.registerStudent(s)) 
             throw new LibraryException("Unable to register Student: " + s.getName());
         return true;
-
     }
 
     public boolean hireStaff(int id, String name, String gender, int age, String phone,
         LocalDate hiredDate, String position, double salary) throws LibraryException {
-        id = (requireFreeUserId(id) == 0) ? libDAL.getNextUserId() : id;
+        id = (requireFreeUserId(id) == 0) ? libRepo.getNextUserId() : id;
         name = Validator.name(name);
         gender = Validator.gender(gender);
         age = Validator.staffAge(age);
@@ -154,14 +164,14 @@ public class LibraryBLL{
         position = Validator.text("Position", position, 60);
         salary = Validator.salary(salary);
 
-        if (!libDAL.hireStaff(reg, id, name, gender, age, phone, hired, position, salary)) {
+        if (!libRepo.hireStaff(regService, id, name, gender, age, phone, hired, position, salary)) {
             throw new LibraryException("Unable to create Staff: " + name);
         }
         return true;
     }
 
     public boolean removeUser(int id) throws LibraryException{
-        if (!libDAL.removeUser(id)) {
+        if (!libRepo.removeUser(id)) {
             throw new LibraryException("No user with ID " + id + " to remove");
         }
         return true;
@@ -169,42 +179,42 @@ public class LibraryBLL{
 
     // ---- Show lists ----
     public void listBooks() {
-        if (libDAL.getBooks().isEmpty()) {
+        if (libRepo.getBooks().isEmpty()) {
             System.out.println("  No books yet.");
             return;
         }
-        libDAL.listBooks();
+        libRepo.listBooks();
     }
 
     public void listStudents() {
-        if (libDAL.getUsers().isEmpty()) {
+        if (libRepo.getUsers().isEmpty()) {
             System.out.println("  No Users yet.");
             return;
         }
-        libDAL.listStudents();
+        libRepo.listStudents();
     }
 
     public void listStaff() {
-        if (libDAL.getUsers().isEmpty()) {
+        if (libRepo.getUsers().isEmpty()) {
             System.out.println("  No Users yet.");
             return;
         }
-        libDAL.listStaff();
+        libRepo.listStaff();
     }
 
     public void listLoans() {
         checkLoanList();
-        libDAL.listLoans();
+        libRepo.listLoans();
     }
 
     public void listPendingLoans() {
         checkLoanList();
-        libDAL.listPendingLoans();
+        libRepo.listPendingLoans();
     }
 
     public void listOverDueLoans() {
         checkLoanList();
-        libDAL.listOverDueLoans();
+        libRepo.listOverDueLoans();
     }
 
     // ---- Loans ----
@@ -216,16 +226,16 @@ public class LibraryBLL{
         if (!book.getStatusBool())
             throw new LibraryException("\"" + book.getTitle() + "\" is already borrowed.");
 
-        int active = libDAL.countActiveLoans(borrower);
+        int active = libRepo.countActiveLoans(borrower);
         if (active >= borrower.getMaxBooks())
             throw new LibraryException(borrower.getName() + " already has " + active
                     + " book(s) borrowed (limit is " + borrower.getMaxBooks() + ").");
 
-        if (libDAL.hasOverdueLoan(borrower))
+        if (libRepo.hasOverdueLoan(borrower))
             throw new LibraryException(borrower.getName() + " has an overdue book and must return it first.");
 
-        LoanTransaction loan = libDAL.lendBook(book, borrower, lender);
-        loan = libDAL.findActiveLoan(bookId);
+        LoanTransaction loan = libRepo.lendBook(book, borrower, lender);
+        loan = libRepo.findActiveLoan(bookId);
         if (loan == null)
             throw new LibraryException("The loan could not be created. Please try again.");
         save();
@@ -234,25 +244,25 @@ public class LibraryBLL{
     }
 
     public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
-        libDAL.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
+        libRepo.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
     }
 
     // Todo: add another lendBook validate that utilize the Due Date override
 
     public LoanTransaction recieveBook(int bookId) throws LibraryException {
         Book book = requireBook(bookId);
-        LoanTransaction loan = libDAL.findActiveLoan(bookId);
+        LoanTransaction loan = libRepo.findActiveLoan(bookId);
         if (loan == null) 
             throw new LibraryException("\"" + book.getTitle() + "\" is not currently borrowed.");
 
-        libDAL.returnBook(bookId);
+        libRepo.returnBook(bookId);
         save();
         return loan;
     }
 
     public int requireFreeUserId(int id) throws LibraryException {
         Validator.positiveId("User ID", id);
-        if (requireUser(id) != null && reg.requireStudent(id) != null)
+        if (findUser(id) != null && regService.findStudent(id) != null)
             throw new LibraryException("A user with ID " + id + " already exists.");
         return id;
     }
@@ -264,20 +274,20 @@ public class LibraryBLL{
     }
 
     public boolean incrementUserId(Student s) {
-        if (s.getId() >= libDAL.getNextUserId()) {
-            libDAL.setNextUserId(s.getId() + 1);
+        if (s.getId() >= libRepo.getNextUserId()) {
+            libRepo.setNextUserId(s.getId() + 1);
             return true;
         }
         return false;
     }
 
-    public List<Book> getBooks() { return libDAL.getBooks(); }
-    public List<User> getUsers() { return libDAL.getUsers(); }
-    public List<LoanTransaction> getLoans() { return libDAL.getLoans(); }
+    public List<Book> getBooks() { return Collections.unmodifiableList(libRepo.getBooks()); }
+    public List<User> getUsers() { return Collections.unmodifiableList(libRepo.getUsers()); }
+    public List<LoanTransaction> getLoans() { return Collections.unmodifiableList(libRepo.getLoans()); }
 
     // ---- Private Helpers ----
     private boolean checkLoanList() {
-        if (libDAL.getLoans().isEmpty()) {
+        if (libRepo.getLoans().isEmpty()) {
             System.out.println("  No Loans yet.");
             return false;
         }

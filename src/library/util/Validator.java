@@ -1,8 +1,10 @@
-package classManager;
+package library.util;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.regex.Pattern;
+
+import library.exception.LibraryException;
 
 /**
  * Stateless input validation. Every method either returns the cleaned value

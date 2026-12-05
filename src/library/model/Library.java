@@ -1,7 +1,6 @@
-package classEntity;
+package library.model;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class Library {
@@ -91,8 +90,8 @@ public class Library {
         this.nextUserId = nextUserId;
     }
 
-    public List<Book> getBooks() { return Collections.unmodifiableList(books); }
-    public List<User> getUsers() { return Collections.unmodifiableList(users); }
-    public List<LoanTransaction> getLoans() { return Collections.unmodifiableList(transactions); }
+    public List<Book> getBooks() { return books; }
+    public List<User> getUsers() { return users; }
+    public List<LoanTransaction> getLoans() { return transactions; }
 }
 

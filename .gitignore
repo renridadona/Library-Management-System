@@ -1,8 +1,8 @@
 # Ignore files
 bin/*
-storage/*out/
+src/library/storage/*out/
 src/out/
-storage/*
+src/library/storage/*
 
 # Ignore any .Class files
 *.class

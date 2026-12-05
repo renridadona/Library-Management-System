@@ -1,23 +1,23 @@
-package dataAccess;
+package library.repository;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import businessLogic.LibraryBLL;
-import businessLogic.StudentRegistryBLL;
-import classEntity.Book;
-import classEntity.Library;
-import classEntity.LoanTransaction;
-import classEntity.Staff;
-import classEntity.Student;
-import classEntity.User;
-import classManager.FileManager;
-import classManager.LibraryException;
-import classManager.TablePrinter;
+import library.exception.LibraryException;
+import library.model.Book;
+import library.model.Library;
+import library.model.LoanTransaction;
+import library.model.Staff;
+import library.model.Student;
+import library.model.User;
+import library.service.LibraryService;
+import library.service.StudentRegistryService;
+import library.ui.TablePrinter;
+import library.util.FileManager;
 
-public class LibraryDAL {
+public class LibraryRepository {
    
     private final Library library;
 
@@ -25,8 +25,12 @@ public class LibraryDAL {
 
     private List<String[]> rows = new ArrayList<>();
     
-    public LibraryDAL() {
+    public LibraryRepository() {
         library = null;
+    }
+
+    public LibraryRepository(int id, String name, String location, String contactNumber, int yearEst) {
+        library = new Library(id, name, location, contactNumber, yearEst);
     }
     
     public String getName() {
@@ -56,10 +60,6 @@ public class LibraryDAL {
     public void setNextUserId(int nextUserId) {
         library.setNextUserId(nextUserId);
     }
-    
-    public LibraryDAL(int id, String name, String location, String contactNumber, int yearEst) {
-        library = new Library(id, name, location, contactNumber, yearEst);
-    }
 
     // Data access
     // find an object and return it from the id
@@ -67,7 +67,6 @@ public class LibraryDAL {
         for (Book b : library.getBooks()) if (b.getId() == id) return b;
         return null;
     }
-
 
     public User findUser(int id) {
         for (User u : library.getUsers()) if (u.getId() == id) return u;
@@ -291,11 +290,11 @@ public class LibraryDAL {
     }
 
     // add staff into the list (composition)
-    public boolean hireStaff(StudentRegistryBLL reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) 
+    public boolean hireStaff(StudentRegistryService reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) 
         throws LibraryException
     {
         User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary);
-        if (findUser(s.getId()) != null | reg.requireStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
+        if (findUser(s.getId()) != null | reg.findStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
         addUser(s);
         return true;
     }
@@ -352,7 +351,7 @@ public class LibraryDAL {
     public List<User> getUsers() { return library.getUsers(); }
     public List<LoanTransaction> getLoans() { return library.getLoans(); }
 
-    public void load(LibraryBLL lib, StudentRegistryBLL reg) throws IOException, LibraryException { FileManager.load(lib, reg); }
-    public void save(LibraryBLL lib, StudentRegistryBLL reg) throws IOException { FileManager.save(lib, reg); }
+    public void load(LibraryService lib, StudentRegistryService reg) throws IOException, LibraryException { FileManager.load(lib, reg); }
+    public void save(LibraryService lib, StudentRegistryService reg) throws IOException { FileManager.save(lib, reg); }
 }
 

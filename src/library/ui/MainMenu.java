@@ -1,14 +1,16 @@
-package classManager;
+package library.ui;
 
 import java.time.LocalDate;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
-import businessLogic.LibraryBLL;
-import businessLogic.StudentRegistryBLL;
-import classEntity.Book;
-import classEntity.LoanTransaction;
-import classEntity.Student;
+import library.exception.LibraryException;
+import library.model.Book;
+import library.model.LoanTransaction;
+import library.model.Student;
+import library.service.LibraryService;
+import library.service.StudentRegistryService;
+import library.util.Validator;
 
 // ===== Console menu (started by Library.run()) =====
 
@@ -18,8 +20,8 @@ import classEntity.Student;
  */
 public class MainMenu {
 
-    private final LibraryBLL libService;
-    private final StudentRegistryBLL regService;
+    private final LibraryService libService;
+    private final StudentRegistryService regService;
     private final Scanner in = new Scanner(System.in);
 
     private static boolean libraryMode = true;
@@ -32,7 +34,7 @@ public class MainMenu {
         T parse(String raw) throws LibraryException;
     }
 
-    public MainMenu(LibraryBLL lib, StudentRegistryBLL reg) {
+    public MainMenu(LibraryService lib, StudentRegistryService reg) {
         this.libService = lib;
         this.regService = reg;
     }
@@ -256,7 +258,7 @@ public class MainMenu {
 
     private void registerStudent() throws LibraryException {
         int id = askId("Student ID");
-        Student s = regService.requireStudent(id);
+        Student s = regService.findStudent(id);
 
         if (libService.registerStudent(s)) {
             System.out.println("  Registered student with ID " + s.getId() + ".");
