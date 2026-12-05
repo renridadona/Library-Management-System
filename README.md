@@ -115,17 +115,3 @@ When the application starts, it will load each file back into the list so you ke
 
 Because we have not implement any menu inside `Main()`, we have tested it with a few method calls.
 
-
-## Test
-
-HUSS HUSS HUSS HUUS HUSS
-
-Test
-Testing on 04 december 2026
-Testing 1
-Testing 2
-# Testing
-my testing
-
-Tesing 2
-
