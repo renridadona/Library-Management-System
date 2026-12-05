@@ -1,8 +1,10 @@
-package classManager;
+package library.util;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.regex.Pattern;
+
+import library.exception.LibraryException;
 
 /**
  * Stateless input validation. Every method either returns the cleaned value
@@ -61,7 +63,7 @@ public final class Validator {
     }
 
     public static int positiveId(String field, int id) throws LibraryException {
-        if (id <= 0) throw new LibraryException(field + " must be a positive number.");
+        if (id < 0) throw new LibraryException(field + " must be a positive number.");
         return id;
     }
 

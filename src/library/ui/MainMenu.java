@@ -1,14 +1,16 @@
-package classManager;
+package library.ui;
 
 import java.time.LocalDate;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
-import businessLogic.LibraryBLL;
-import classEntity.Book;
-import classEntity.LoanTransaction;
-import classEntity.Student;
-import classEntity.StudentRegistry;
+import library.exception.LibraryException;
+import library.model.Book;
+import library.model.LoanTransaction;
+import library.model.Student;
+import library.service.LibraryService;
+import library.service.StudentRegistryService;
+import library.util.Validator;
 
 // ===== Console menu (started by Library.run()) =====
 
@@ -18,8 +20,8 @@ import classEntity.StudentRegistry;
  */
 public class MainMenu {
 
-    private final LibraryBLL libService;
-    private final StudentRegistry regService;
+    private final LibraryService libService;
+    private final StudentRegistryService regService;
     private final Scanner in = new Scanner(System.in);
 
     private static boolean libraryMode = true;
@@ -32,7 +34,7 @@ public class MainMenu {
         T parse(String raw) throws LibraryException;
     }
 
-    public MainMenu(LibraryBLL lib, StudentRegistry reg) {
+    public MainMenu(LibraryService lib, StudentRegistryService reg) {
         this.libService = lib;
         this.regService = reg;
     }
@@ -61,6 +63,7 @@ public class MainMenu {
                     System.out.println("  ! Please enter a number from the menu.");
                     continue;
                 }
+
                 if (choice == 0) break;
                 if (choice == 99) {
                     libraryMode = !libraryMode;
@@ -190,14 +193,14 @@ public class MainMenu {
         String course = ask("Course", raw -> Validator.text("Course", raw, 60));
         int year = ask("Year of study (1-6)", raw -> Validator.studentYear(Validator.parseInt("Year", raw)));
 
-        regService.enrol(libService, libService.getNextUserId(), name, gender, age, phone, course, year);
+        regService.enrol(0, name, gender, age, phone, course, year);
         System.out.println("  Enrolled student with ID " + regService.getStudents().getLast().getId() + ".");
     }
 
     private void removeRegistryStudent() throws LibraryException {
         int id = askId("Student ID");
 
-        if (regService.removeStudent(libService, id)) {
+        if (regService.removeStudent(id)) {
             System.out.println("  Removed student with ID " + id + " from registry.");
         } else {
             System.out.println("  ! No student with ID " + id + " found in registry.");
@@ -274,7 +277,7 @@ public class MainMenu {
         String position = ask("Position", raw -> Validator.text("Position", raw, 60));
         double salary = ask("Salary", raw -> Validator.salary(Validator.parseDouble("Salary", raw)));
 
-        libService.hireStaff(libService.getNextUserId(), name, gender, age, phone, hired.atStartOfDay(), position, salary);
+        libService.hireStaff(0, name, gender, age, phone, hired, position, salary);
         System.out.println("  Registered staff with ID " + libService.getUsers().getLast().getId() + ".");
     }
 
@@ -282,7 +285,7 @@ public class MainMenu {
         int id = askId("User ID: ");
         
         libService.removeUser(id);
-        System.out.println("  Removed student with ID " + id + "from the library.");
+        System.out.println("  Removed user with ID " + id + "from the library.");
     }
 
     // =====================================================

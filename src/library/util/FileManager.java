@@ -1,24 +1,24 @@
-package classManager;
+package library.util;
 
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-import classEntity.Book;
-import classEntity.Library;
-import classEntity.LoanTransaction;
-import classEntity.Staff;
-import classEntity.Student;
-import classEntity.StudentRegistry;
-import classEntity.User;
+import library.exception.LibraryException;
+import library.model.Book;
+import library.model.LoanTransaction;
+import library.model.Staff;
+import library.model.Student;
+import library.model.User;
+import library.service.LibraryService;
+import library.service.StudentRegistryService;
 
 public class FileManager {
     // Saves in storage in the root directory
-    private static final Path STORAGE = Path.of("storage");
+    private static final Path STORAGE = Path.of("src/library/storage");
     private static final Path BOOKS_FILE = STORAGE.resolve("books.txt");
     private static final Path STUDENTS_FILE = STORAGE.resolve("students.txt");
     private static final Path USERS_FILE = STORAGE.resolve("users.txt");
@@ -27,7 +27,7 @@ public class FileManager {
     private static final String splitIndicatorWrite = "|";
     private static final String splitIndicatorRead = "\\|";
 
-    public static void save(Library lib, StudentRegistry reg) throws IOException {
+    public static void save(LibraryService lib, StudentRegistryService reg) throws IOException {
         // Create a directory if there is none
         Files.createDirectories(STORAGE);
 
@@ -39,8 +39,6 @@ public class FileManager {
                             b.getAuthor() + splitIndicatorWrite + 
                             b.getYear() + splitIndicatorWrite + 
                             b.getStatus());
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
 
         // Save list to students.txt
@@ -53,8 +51,6 @@ public class FileManager {
                             s.getPhone()  + splitIndicatorWrite + 
                             s.getCourse() + splitIndicatorWrite + 
                             s.getYear());
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
 
         // Save list to users.txt - contains both Students and Staff
@@ -65,8 +61,6 @@ public class FileManager {
                 // Then join them here
                 // Student type only stores two attributes - MEMBER and id
                 out.println(String.join(splitIndicatorWrite, u.toFields()));
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
 
         // Save list to loans.txt - all loanTransactions will live here
@@ -81,12 +75,10 @@ public class FileManager {
                             t.getDateDue() + splitIndicatorWrite + 
                             returned);
             } 
-        } catch ( NoSuchFileException e ) {
-            System.out.println("Unable to find file - save not successful");
         }
     }
 
-    public static void load(Library lib, StudentRegistry reg) throws IOException {
+    public static void load(LibraryService lib, StudentRegistryService reg) throws IOException, LibraryException {
         // Load registry
         if (Files.exists(STUDENTS_FILE)) {
             for (String line : Files.readAllLines(STUDENTS_FILE)) {
@@ -100,7 +92,7 @@ public class FileManager {
                     String course = p[5];
                     int year = Integer.parseInt(p[6]);
 
-                    if (!reg.enrol(lib, id, name, gender, age, phone, course, year))
+                    if (!reg.enrol(id, name, gender, age, phone, course, year))
                         System.out.print("Duplicate ID, skipping: " + line);
                     
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -120,9 +112,7 @@ public class FileManager {
                     int year = Integer.parseInt(p[3]);
                     boolean status = p[4].equals("Available") ? true : false;
 
-                    Book b = new Book(id, title, author, year, status);
-
-                    if (!lib.addBook(b))
+                    if (lib.addBook(id, title, author, year, status) == null)
                         System.out.print("Duplicate ID, skipping: " + line);
 
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -153,7 +143,7 @@ public class FileManager {
                             String position = p[7];
                             double salary = Double.parseDouble(p[8]);
 
-                            if (!lib.hireStaff(reg, id, name, gender, age, phone, hiredDate, position, salary))
+                            if (!lib.hireStaff(id, name, gender, age, phone, hiredDate, position, salary))
                                 System.out.println("Duplicate ID, skipping: " + line);
                             break;
 
@@ -182,24 +172,19 @@ public class FileManager {
                 try {
                     String[] p = line.split(splitIndicatorRead, -1);
                     int id = Integer.parseInt(p[0]);
-                    Book bookLoan = lib.findBook(Integer.parseInt(p[1]));
-                    User borrower = lib.findUser(Integer.parseInt(p[2]));
-                    Staff assignedLender = lib.findStaff(Integer.parseInt(p[3]));
+                    Book bookLoan = lib.requireBook(Integer.parseInt(p[1]));
+                    User borrower = lib.requireUser(Integer.parseInt(p[2]));
+                    Staff assignedLender = lib.requireStaff(Integer.parseInt(p[3]));
                     LocalDate dateLoaned = LocalDate.parse(p[4]);
                     LocalDate dateDue = LocalDate.parse(p[5]);
+                    LocalDate dateReturned = p[6].isEmpty() ? null : LocalDate.parse(p[6]);
                     
                     if (bookLoan == null || borrower == null || assignedLender == null) {
                         System.out.println("Loan refers to a missing record, skipping: " + line);
                         continue;
                     }
-                    
-                    LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue);
 
-                    if (!p[6].isEmpty()) {
-                        t.setDateReturned(LocalDate.parse(p[6]));
-                    }
-
-                    lib.addLoans(t);
+                    lib.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
 
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException | DateTimeParseException e) {
                     System.out.println("Skipping bad line: " + line);

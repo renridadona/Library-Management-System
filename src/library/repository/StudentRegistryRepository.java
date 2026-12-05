@@ -1,54 +1,60 @@
-package classEntity;
+package library.repository;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
-import classManager.TablePrinter;
+import library.exception.LibraryException;
+import library.model.Student;
+import library.model.StudentRegistry;
+import library.service.LibraryService;
+import library.ui.TablePrinter;
 
-public class StudentRegistry {
-    private String name;
-    private final List<Student> students = new ArrayList<>();
+public class StudentRegistryRepository {
+
+    private final StudentRegistry registry;
     private List<String[]> rows = new ArrayList<>();
 
-    public StudentRegistry() {
-        this.name = "Unknown";
+    public StudentRegistryRepository() {
+        registry = null;
     }
 
-    public StudentRegistry(String name) {
-        this.name = name;
+    public StudentRegistryRepository(String name) {
+        registry = new StudentRegistry(name);
     }
 
     public String getName() {
-        return name;
+        return registry.getName();
     }
 
+    // Business logic
     // students must be enrolled into the registry first before they are able to be registered into the library
-    public boolean enrol(Library lib, int id, String name, String gender, int age, String phone, String course, int year) {
+    public boolean enrol(LibraryService lib, int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
         Student s = new Student(id, name, gender, age, phone, course, year);
         if (findStudent(id) != null || lib.findUser(id) != null) return false; // unique ID and checks for duplicate ID in library
-        students.add(s);
-        if (s.getId() >= lib.getNextUserId())
-            lib.setNextUserId(s.getId() + 1); // ensures that the next user ID in the library is always greater than the last enrolled student ID
+        registry.getStudents().add(s);
+        if (!lib.incrementUserId(s)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
         return true;
     }
 
+    // Data access
     public Student findStudent(int id) {
-        for (Student s : students) if (s.getId() == id) return s;
+        for (Student s : registry.getStudents()) if (s.getId() == id) return s;
         return null;
     }
 
+    // Data access
     // removes the student from both the library and registry
-    public boolean removeStudent(Library lib, int id) {
+    public boolean removeStudent(LibraryService lib, int id) throws LibraryException {
         lib.removeUser(id);
-        return students.removeIf(u -> u.getId() == id);
+        return registry.getStudents().removeIf(u -> u.getId() == id);
     }
 
+    // Data access
     public void listStudents() {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
         System.out.println("\n======Enrolled Students======");
         
-        for (Student s : students) {
+        for (Student s : registry.getStudents()) {
             rows.add(new String[] {
                         String.valueOf(s.getId()),
                         s.getName(),
@@ -66,5 +72,5 @@ public class StudentRegistry {
         rows.clear();
     }
 
-    public List<Student> getStudents() { return Collections.unmodifiableList(students); }
+    public List<Student> getStudents() { return registry.getStudents(); }
 }

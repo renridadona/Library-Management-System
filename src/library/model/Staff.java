@@ -1,4 +1,4 @@
-package classEntity;
+package library.model;
 
 import java.time.LocalDate;
 import java.util.List;
