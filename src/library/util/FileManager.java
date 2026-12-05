@@ -110,7 +110,7 @@ public class FileManager {
                     String title = p[1];
                     String author = p[2];
                     int year = Integer.parseInt(p[3]);
-                    boolean status = p[4].equals("Available") ? true : false;
+                    boolean status = p[4].equals("AVAILABLE") ? true : false;
 
                     if (lib.addBook(id, title, author, year, status) == null)
                         System.out.print("Duplicate ID, skipping: " + line);

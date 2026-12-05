@@ -53,10 +53,10 @@ public class Book {
 
     public String getStatus() {
         if (status == true) {
-            return "Available";
+            return "AVAILABLE";
         }
         else {
-            return "Borrowed";
+            return "BORROWED";
         }
     }
 
