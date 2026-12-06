@@ -1,299 +1,349 @@
 # Library Management System
 
-A Java console application for managing a library's books, student registry, library users, staff, and book-loan transactions. The project separates domain entities, business services, console interaction, validation, and text-file persistence.
+A Java command-line application for managing a small library's book catalogue, student registry, staff, and borrowing/return transactions. The project uses a layered package structure and text-file persistence.
 
-## Features
+> **Implementation note:** This README describes the source code in the supplied project archive. Recommendations are identified separately from features already present in the code.
 
-### Book management
-- List all books.
-- Search by title or author using partial, case-insensitive matching.
-- Add books with automatically generated IDs.
-- Update title, author, and publication year.
-- Track book availability (`Available` / `Borrowed`).
+## Table of Contents
 
-### Student registry and library users
-- Enrol students in a separate student registry.
-- Register an enrolled student as a library user.
-- List enrolled students and library-registered students.
-- Register and list staff members.
-- Remove students or library users, subject to loan restrictions.
+- [Overview](#overview)
+- [Current Features](#current-features)
+- [Technology and Requirements](#technology-and-requirements)
+- [Project Structure](#project-structure)
+- [Architecture and Responsibilities](#architecture-and-responsibilities)
+- [Class Relationships](#class-relationships)
+- [Business Rules Found in the Code](#business-rules-found-in-the-code)
+- [Data Storage](#data-storage)
+- [Code Review: Improvements Recommended](#code-review-improvements-recommended)
+- [Recommended Implementation Order](#recommended-implementation-order)
+- [Testing Checklist](#testing-checklist)
 
-### Loan management
-- Lend an available book to a registered user through a staff member.
-- Apply borrower-type loan periods and maximum active-loan limits.
-- Prevent additional borrowing when a borrower has an overdue loan.
-- Return books and retain loan history.
-- List all, pending, and overdue loans.
-- Calculate days late.
+## Overview
 
-### Persistence
-- Load data at startup and save on exit.
-- Store books, registry students, library users, and loans in separate text files.
-- Create the storage directory when saving.
+The application is started by `library.Main`. It creates a `StudentRegistryService` and a `LibraryService`, connects the services to each other, and starts the console menu through `LibraryService.run()`.
 
-## Current business rules in the source
+The code is organized into models, services, repositories, console UI, utilities, and a shared checked exception. The repositories coordinate access to the model objects; `FileManager` reads and writes the text data files.
 
-| Rule | Current implementation |
-|---|---|
-| Book title | Required; maximum 100 characters |
-| Book author | Required; maximum 60 characters |
-| Publication year | 1000 through current year |
-| Person name | Letters, spaces, dots, hyphens, apostrophes; maximum 60 characters |
-| Gender | Male, Female, Other |
-| Phone | 8–15 digits, optionally prefixed by `+` |
-| Student age | 5–100 |
-| Student study year | 1–6 |
-| Staff age | 18–100 |
-| Staff hire date | Required; cannot be in the future |
-| Staff salary | Greater than zero |
-| Student loan period / limit | 7 days / 3 active books |
-| Staff loan period / limit | 14 days / 5 active books |
-| Borrowing | Book must be available; borrower and lending staff must exist |
-| Overdue restriction | Borrower with an overdue loan cannot borrow another book |
-| User removal | Library user with an unreturned loan cannot be removed |
+## Current Features
 
+The supplied source contains operations for:
 
-## Project structure
+- Adding, updating, searching, and listing books.
+- Registering students and hiring staff.
+- Listing students and staff.
+- Borrowing a book and recording the borrower, staff lender, loan date, and due date.
+- Returning a borrowed book.
+- Listing loan transactions, pending loans, and overdue loans.
+- Loading and saving books, students, users, and loans using text files.
+- Validating common user input through `Validator` and reporting business-rule errors through `LibraryException`.
 
-```text
-Library-Management-System/
-├── src/
-│   ├── Main.java
-│   ├── businessLogic/
-│   │   ├── LibraryBLL.java
-│   │   └── StudentRegistryBLL.java
-│   ├── classEntity/
-│   │   ├── Book.java
-│   │   ├── Library.java
-│   │   ├── LoanTransaction.java
-│   │   ├── Staff.java
-│   │   ├── Student.java
-│   │   ├── StudentRegistry.java
-│   │   └── User.java
-│   ├── classManager/
-│   │   ├── FileManager.java
-│   │   ├── LibraryException.java
-│   │   ├── MainMenu.java
-│   │   ├── TablePrinter.java
-│   │   └── Validator.java
-│   └── storage/
-│       ├── books.txt
-│       ├── loans.txt
-│       ├── students.txt
-│       └── users.txt
-├── .gitignore
-└── README.md
-```
+The exact menu prompts and available choices are implemented in `src/library/ui/MainMenu.java`.
 
-## Architecture
+## Technology and Requirements
 
-- **`classEntity`**: Domain objects and collections. `User` is the abstract parent of `Student` and `Staff`. `LoanTransaction` associates a book, borrower, lending staff member, and dates. `Library` owns books, library users, and loans. `StudentRegistry` stores enrolled students.
-- **`businessLogic`**: `LibraryBLL` validates and coordinates book, user, and loan operations. `StudentRegistryBLL` exposes registry operations.
-- **`classManager`**: `MainMenu` handles console interaction; `Validator` validates input and business constraints; `FileManager` persists data; `TablePrinter` formats tables; `LibraryException` represents expected business-rule failures.
-- **`Main.java`**: Creates the registry and library service and starts the application.
+- Java (the source uses modern Java language features, including switch expressions and pattern matching for `instanceof`; use a recent JDK such as JDK 17 or later).
+- macOS Terminal, VS Code, or another Java IDE.
+- No external third-party library is required by the inspected Java source.
 
-## Class relationships
-
-This section describes the relationships implemented by the submitted Java classes. It distinguishes **inheritance** (an `is-a` relationship) from **associations** (one object refers to or uses another object). The diagram is based on the source code; it is not a claim that every relationship is implemented with a database foreign key.
-
-### 1. Inheritance relationships
-
-- `User` is an **abstract superclass**. It defines the shared identity and contact fields (`id`, `name`, `gender`, `age`, and `phone`) and requires subclasses to provide `getLoanPeriod()` and `getMaxBooks()`.
-- `Student` **extends** `User`. It adds `course` and study `year`; its current loan policy is 7 days and up to 3 active books.
-- `Staff` **extends** `User`. It adds `hiredDate`, `position`, and `salary`; its current loan policy is 14 days and up to 5 active books.
-- `LibraryBLL` **extends** `Library` and adds application/business validation around library operations.
-- `StudentRegistryBLL` **extends** `StudentRegistry` and currently mainly provides the console-facing empty-list behavior.
-
-### 2. Association and ownership relationships
-
-- `Library` maintains collections of `Book`, `User`, and `LoanTransaction` objects. A library therefore manages many books, many registered users, and many loan records.
-- `StudentRegistry` maintains a collection of enrolled `Student` objects. A student must first be enrolled in the registry before the same student can be registered as a library user.
-- `Library` and `StudentRegistry` both refer to the enrolled `Student` when that student is also registered as a library user. The current implementation shares the same `Student` object between these collections; it does not create a second student object during registration.
-- `LoanTransaction` refers to exactly one `Book`, one borrowing `User`, and one lending `Staff` member. It records the loan date, due date, and optional return date. A `User` may appear in many loan transactions over time; a `Book` may appear in many historical transactions, but should have no more than one active/unreturned loan at a time.
-- `StudentRegistry.enrol()` and `StudentRegistry.removeStudent()` receive a `Library` reference and coordinate registry changes with library membership. This is a dependency/use relationship, not inheritance.
-- `Main` creates a `StudentRegistryBLL` and a `LibraryBLL`, passes the registry to the library business layer, and starts the application through `library.run()`.
-
-### 3. UML class diagram
-
-```mermaid
-classDiagram
-    class User {
-        <<abstract>>
-        -int id
-        -String name
-        -String gender
-        -int age
-        -String phone
-        +getLoanPeriod()* long
-        +getMaxBooks()* int
-    }
-
-    class Student {
-        -String course
-        -int year
-        +getLoanPeriod() long
-        +getMaxBooks() int
-    }
-
-    class Staff {
-        -LocalDate hiredDate
-        -String position
-        -double salary
-        +getLoanPeriod() long
-        +getMaxBooks() int
-    }
-
-    class Book {
-        -int id
-        -String title
-        -String author
-        -int year
-        -boolean status
-    }
-
-    class LoanTransaction {
-        -int id
-        -LocalDate dateLoaned
-        -LocalDate dateDue
-        -LocalDate dateReturned
-        +isReturned() boolean
-        +isOverdue() boolean
-        +getDaysLate() long
-    }
-
-    class Library {
-        -List~Book~ books
-        -List~User~ users
-        -List~LoanTransaction~ transactions
-    }
-
-    class StudentRegistry {
-        -String name
-        -List~Student~ students
-        +enrol(Library, ...) boolean
-        +removeStudent(Library, int) boolean
-    }
-
-    class LibraryBLL {
-        -StudentRegistryBLL reg
-        +addBook(...) Book
-        +lendBook(...) LoanTransaction
-        +recieveBook(int) LoanTransaction
-    }
-
-    class StudentRegistryBLL
-    class Main
-
-    User <|-- Student
-    User <|-- Staff
-    Library <|-- LibraryBLL
-    StudentRegistry <|-- StudentRegistryBLL
-
-    Library "1" o-- "0..*" Book : manages
-    Library "1" o-- "0..*" User : registers
-    Library "1" o-- "0..*" LoanTransaction : records
-    StudentRegistry "1" o-- "0..*" Student : enrols
-
-    LoanTransaction "0..*" --> "1" Book : bookLoan
-    LoanTransaction "0..*" --> "1" User : borrower
-    LoanTransaction "0..*" --> "1" Staff : assignedLender
-
-    StudentRegistry ..> Library : enrol/remove coordination
-    LibraryBLL --> StudentRegistryBLL : uses registry
-    Main ..> LibraryBLL : creates and runs
-    Main ..> StudentRegistryBLL : creates
-```
-
-**How to read the diagram:** the hollow triangle arrow (`<|--`) indicates inheritance. The open diamond (`o--`) indicates a has-a/collection relationship in this conceptual model. The plain arrow (`-->`) indicates that a loan transaction holds a reference to the related object. The dashed arrow (`..>`) indicates that one class uses another class to perform an operation.
-
-### 4. Example of the real-life relationship flow
-
-1. A student is enrolled in `StudentRegistry` as a `Student` object.
-2. The student is registered in `Library`; the library stores that same `Student` object in its `List<User>` because `Student` is a subtype of `User`.
-3. A staff member (`Staff`, also a subtype of `User`) processes the borrowing operation.
-4. `Library` creates a `LoanTransaction` that references the selected `Book`, borrowing `Student`, and lending `Staff` member.
-5. When the book is returned, the transaction receives a return date and the referenced book is marked available again.
-
-### 5. Relationship design recommendations
-
-The current relationships work for a small console application, but the following improvements are recommended as the system grows:
-
-- **Avoid business services inheriting domain entities.** `LibraryBLL extends Library` and `StudentRegistryBLL extends StudentRegistry` mix business-service responsibilities with domain state. Prefer composition: let `LibraryBLL` hold a `Library` reference and let `StudentRegistryBLL` hold a `StudentRegistry` reference. This makes responsibilities clearer and unit testing easier.
-- **Make loan references stable.** `LoanTransaction` currently stores direct object references. This is convenient in memory, but the file loader must resolve and validate the book, borrower, and lender IDs when rebuilding each transaction. A relational database version should use foreign keys (`book_id`, `borrower_id`, and `lender_staff_id`).
-- **Protect transaction history.** A book or user with historical loans should not be hard-deleted if doing so would make old transactions unreadable. Prefer an active/inactive status or archival policy.
-- **Enforce one active loan per book.** The relationship implies a book can have many historical loans but only one unreturned loan at a time. Enforce this rule in the business layer and validate it when loading files.
-- **Coordinate student removal.** Since the same `Student` is referenced by both the registry and library, removal must update both sides consistently and must not remove a student who still has an active loan.
-
-## Data files
-
-The application uses the relative directory `storage/` (resolved from the process working directory). **Important source-layout mismatch:** the submitted sample data files are located in `src/storage/`, but `FileManager` reads and writes `storage/` at the project root. Running from the project root therefore does not automatically load the sample files in `src/storage/`. Before using existing records, move/copy the four data files into a root-level `storage/` directory, or update `FileManager` to use one consistent configured path. Do not let the application create a new empty root-level data set and then mistake it for the supplied records.
-
-| File | Contents |
-|---|---|
-| `books.txt` | Book IDs, title, author, year, availability |
-| `students.txt` | Student registry records |
-| `users.txt` | Library-registered members and staff |
-| `loans.txt` | Loan transaction IDs, related IDs, dates, return date |
-
-The current delimiter is the pipe character (`|`). Text fields must not contain that delimiter or line breaks. Back up the `storage/` directory before editing or migrating records.
-
-## Requirements
-
-- JDK 21 or later recommended (the code uses modern switch syntax and `List.getLast()`).
-- Visual Studio Code with the Java Extension Pack, or another Java IDE.
-
-Check Java:
+Check the installed JDK:
 
 ```bash
 java -version
 javac -version
 ```
 
-## Compile and run
-
-Run these commands from the project root:
-
-```bash
-javac -d out $(find src -name "*.java")
-java -cp out Main
-```
-
-Run from the project root so the relative `storage/` path points to the project's `storage` directory.
-
-## Main menu
+## Project Structure
 
 ```text
-LIBRARY MENU
- 1. List all books
- 2. Search books
- 3. Add book
- 4. Update book
- 5. List all Students
- 6. List all Staff
- 7. Register student
- 8. Register staff
- 9. Remove User
-10. Lend book
-11. Return book
-12. List all loans
-13. List pending loans
-14. List overdue loans
- 0. Save & exit
-99. Switch to Student Registry Menu
+Library-Management-System/
+├── src/
+│   └── library/
+│       ├── Main.java
+│       ├── exception/
+│       │   └── LibraryException.java
+│       ├── model/
+│       │   ├── Book.java
+│       │   ├── Library.java
+│       │   ├── LoanTransaction.java
+│       │   ├── Staff.java
+│       │   ├── Student.java
+│       │   ├── StudentRegistry.java
+│       │   └── User.java
+│       ├── repository/
+│       │   ├── LibraryRepository.java
+│       │   └── StudentRegistryRepository.java
+│       ├── service/
+│       │   ├── LibraryService.java
+│       │   └── StudentRegistryService.java
+│       ├── ui/
+│       │   ├── MainMenu.java
+│       │   └── TablePrinter.java
+│       ├── util/
+│       │   ├── FileManager.java
+│       │   └── Validator.java
+│       └── storage/
+│           ├── books.txt
+│           ├── loans.txt
+│           ├── students.txt
+│           └── users.txt
+├── bin/                 # generated .class files (not source)
+├── .gitignore
+└── README.md
 ```
 
-The Student Registry menu provides options to list students, enrol a student, remove a student, and switch back to the Library menu. Typing `cancel` at an input prompt returns to the menu.
+## Architecture and Responsibilities
 
-## Minimum acceptance tests
+| Layer / package | Classes | Responsibility |
+|---|---|---|
+| Entry point | `library.Main` | Creates and connects the application services, then starts the menu. |
+| Model | `library.model.*` | Represents library data and domain concepts. |
+| Service | `library.service.*` | Coordinates use cases and applies application/business rules. |
+| Repository | `library.repository.*` | Provides access to model data and delegates persistence to `FileManager`. |
+| UI | `library.ui.*` | Handles console interaction and tabular output. |
+| Utility | `library.util.*` | Input validation and text-file persistence. |
+| Exception | `library.exception.LibraryException` | Represents expected validation and business-rule failures. |
 
-- Add a book, restart, and verify it persists.
-- Enrol a student, register them as a library user, and verify both records.
-- Attempt duplicate student and staff IDs.
-- Attempt to lend an unavailable book.
-- Attempt to borrow beyond the user's active-loan limit.
-- Attempt to borrow while an overdue loan exists.
-- Return a book and verify its availability and loan history.
-- Attempt to remove a borrower with an active loan.
-- Restart and verify loan dates, return dates, and book availability are consistent.
-- Test missing, malformed, and unreadable storage files.
+### Main execution flow
 
+1. `Main` creates `StudentRegistryService` and `LibraryService`.
+2. `Main` connects them using `registry.setLibrary(library)` and `library.setRegistry(registry)`.
+3. `LibraryService.run()` creates and starts `MainMenu`.
+4. Menu actions call service methods.
+5. Services delegate data operations to repositories.
+6. Repositories work with model objects and use `FileManager` for persistence.
+
+## Class Relationships
+
+### Inheritance
+
+`Student` and `Staff` extend the abstract `User` class.
+
+- `User` contains shared identity and contact fields: ID, name, gender, age, and phone.
+- `Student` adds course and study year, and currently defines a 7-day loan period and a maximum of 3 active loans.
+- `Staff` adds hire date, position, and salary, and currently defines a 14-day loan period and a maximum of 5 active loans.
+
+```mermaid
+classDiagram
+    User <|-- Student
+    User <|-- Staff
+```
+
+### Associations and object references
+
+- `Library` owns collections of `Book`, `User`, and `LoanTransaction` model objects.
+- `StudentRegistry` owns a collection of `Student` records.
+- `LoanTransaction` refers to a `Book`, a borrowing `User`, and an assigned `Staff` lender.
+
+```mermaid
+classDiagram
+    class Library {
+      -List~Book~ books
+      -List~User~ users
+      -List~LoanTransaction~ transactions
+    }
+    class StudentRegistry {
+      -List~Student~ students
+    }
+    class LoanTransaction {
+      -Book bookLoan
+      -User borrower
+      -Staff assignedLender
+      -LocalDate dateLoaned
+      -LocalDate dateDue
+      -LocalDate dateReturned
+    }
+    Library "1" o-- "0..*" Book : manages
+    Library "1" o-- "0..*" User : registers
+    Library "1" o-- "0..*" LoanTransaction : records
+    StudentRegistry "1" o-- "0..*" Student : registers
+    LoanTransaction "0..*" --> "1" Book : concerns
+    LoanTransaction "0..*" --> "1" User : borrower
+    LoanTransaction "0..*" --> "1" Staff : processed by
+    User <|-- Student
+    User <|-- Staff
+```
+
+The multiplicities express the intended domain model: a library can manage zero or many books, users, and transactions; each transaction must refer to one book, one borrower, and one staff lender. The code should enforce these constraints whenever transactions are created or loaded.
+
+### Service and repository relationships
+
+`LibraryService` uses `LibraryRepository`, and `StudentRegistryService` uses `StudentRegistryRepository`. These are collaborator relationships, not inheritance relationships. The two services also hold references to one another so that student registration and library-user registration can be coordinated.
+
+```mermaid
+classDiagram
+    LibraryService --> LibraryRepository : delegates to
+    StudentRegistryService --> StudentRegistryRepository : delegates to
+    LibraryRepository --> Library : manages
+    StudentRegistryRepository --> StudentRegistry : manages
+    LibraryService --> StudentRegistryService : coordinates with
+    StudentRegistryService --> LibraryService : coordinates with
+```
+
+## Business Rules Found in the Code
+
+The following rules are explicitly represented in the supplied source:
+
+| Rule | Current implementation |
+|---|---|
+| Student loan duration | `Student.getLoanPeriod()` returns 7 days. |
+| Student active-loan limit | `Student.getMaxBooks()` returns 3. |
+| Staff loan duration | `Staff.getLoanPeriod()` returns 14 days. |
+| Staff active-loan limit | `Staff.getMaxBooks()` returns 5. |
+| Loan status | A transaction is `RETURNED` when it has a return date; otherwise it can be `OVERDUE` or `BORROWED`. |
+| Late days | `LoanTransaction.getDaysLate()` calculates days after the due date, using the return date or today's date. |
+| Text-file delimiter | `Validator.text()` rejects pipe characters and line breaks because persistence uses pipe-delimited records. |
+| Person names | `Validator.name()` accepts letters, spaces, dots, hyphens, and apostrophes. |
+| Phone numbers | `Validator.phone()` accepts 8–15 digits, optionally prefixed by `+`, after removing spaces and hyphens. |
+
+These are current code defaults, not necessarily final business policies. Confirm them with the library owner before production use.
+
+## Data Storage
+
+`FileManager` currently defines its storage directory as:
+
+```java
+private static final Path STORAGE = Path.of("src/library/storage");
+```
+
+Therefore, when running from the project root, the application reads and writes these files:
+
+- `src/library/storage/books.txt`
+- `src/library/storage/students.txt`
+- `src/library/storage/users.txt`
+- `src/library/storage/loans.txt`
+
+The archive also contains a separate `src/storage/` directory. That directory is **not** the path currently configured in `FileManager`. Use `src/library/storage/` as the active data directory unless you deliberately change the code and migrate the files.
+
+The records are pipe-delimited (`|`). Do not manually insert unescaped pipe characters or line breaks into text fields. Back up the storage directory before testing changes to loading or saving.
+
+## Code Review: Improvements Recommended
+
+The following points are recommendations based on review of the supplied source. They are not claims that the changes have already been implemented.
+
+### High priority: data integrity and persistence
+
+1. **Make student removal atomic across registry and library.** `StudentRegistryRepository.removeStudent()` coordinates removal from both stores. Ensure a student with an active loan cannot be removed from one collection while remaining referenced by a loan or disappearing from the other collection. Add tests for both successful removal and blocked removal.
+2. **Validate loaded student references.** In `FileManager.load()`, the `MEMBER` user record looks up a student in the registry. Check that the lookup is not `null` before calling `lib.registerStudent(s)`; otherwise a malformed or inconsistent file can pass a null student into registration.
+3. **Reconcile book availability with active loans.** A book has a stored availability flag, while active borrowing is also represented in `loans.txt`. On load, detect conflicts (for example, a book marked available but having an unreturned loan) and apply one authoritative rule.
+4. **Protect data when loading fails.** Distinguish a first run with missing data files from unreadable or corrupt files. Do not continue into a save operation that could overwrite recoverable data after a failed load.
+5. **Check write failures.** `PrintWriter` can suppress write exceptions. Check `PrintWriter.checkError()` or use a writer approach that propagates `IOException`, and report save failure to the caller.
+6. **Validate pipe-delimited records consistently.** Use a consistent split policy such as `split("\\|", -1)` when trailing empty fields are meaningful, validate each record's field count, and handle malformed records with clear diagnostics.
+7. **Validate loan dates and references.** Ensure the loan date and due date are present, the due date is not before the loan date, the return date is not before the loan date, and referenced book, borrower, and lender exist and have the correct types.
+8. **Ensure ID counters remain unique after loading.** Recalculate next IDs from the maximum loaded ID, or persist counters safely, so new records cannot collide with existing IDs after a restart.
+
+### High priority: business rules
+
+9. **Enforce one active loan per physical book.** Prevent a second active transaction for a book that is already borrowed.
+10. **Enforce borrower limits consistently.** Check the maximum active-loan count before lending for both Student and Staff, using their respective `getMaxBooks()` values.
+11. **Clarify overdue-loan policy.** Confirm whether a borrower with an overdue loan can borrow another book; implement the policy consistently and test it.
+12. **Confirm loan periods and limits.** The current defaults are 7 days / 3 books for students and 14 days / 5 books for staff. Make these configurable if the policy changes regularly.
+13. **Clarify removal rules for staff.** A staff member referenced as lender in historical transactions should not be deleted in a way that breaks transaction history. Consider deactivation rather than deletion.
+14. **Define late-fee policy if required.** The code calculates days late but the reviewed model does not establish a fee amount or payment workflow. Do not imply that fines are implemented until those rules exist.
+
+### Maintainability and architecture
+
+15. **Keep presentation out of repositories.** `LibraryRepository` currently prints tables and writes console messages. Move output formatting to the UI layer and let repositories return data.
+16. **Avoid exposing mutable collections.** Service getters return unmodifiable views, but model getters expose their internal lists. Prefer controlled methods or defensive/unmodifiable views to protect invariants.
+17. **Avoid bidirectional service coupling where possible.** `LibraryService` and `StudentRegistryService` reference one another. Introduce a focused application coordinator or a registration use case to coordinate cross-service work.
+18. **Use consistent naming.** Correct spelling such as `recieveBook` to `receiveBook`, and use consistent lower-camel-case names for variables and methods.
+19. **Use structured logging/diagnostics.** Replace scattered `System.out` messages in persistence and repository code with clear error reporting; do not silently skip important corrupt records.
+20. **Add automated tests.** Test validation, duplicate IDs, borrowing limits, overdue status, return operations, file loading, file saving, and invalid/corrupt records.
+
+## Recommended Implementation Order
+
+Implement changes in this order to reduce the risk of breaking core library operations:
+
+### Phase 1 — Protect core business rules
+
+- Enforce book availability before lending.
+- Enforce borrower active-loan limits.
+- Prevent duplicate active loans for the same book.
+- Validate borrower, book, and staff references.
+- Validate loan and return dates.
+
+**Completion criterion:** invalid lending and return operations are rejected without partially changing application state.
+
+### Phase 2 — Protect student and staff records
+
+- Make student registration/removal consistent across registry and library user records.
+- Prevent removal of users whose records are still required by active loans or transaction history.
+- Recalculate next IDs after loading.
+
+**Completion criterion:** no orphaned loan references or duplicate IDs are created by normal operations or restart.
+
+### Phase 3 — Harden file persistence
+
+- Validate every file record's field count and data types.
+- Handle trailing empty fields correctly.
+- Check write failures and report them.
+- Separate missing first-run files from read/parse failures.
+- Back up data before migration and reconcile book status with active loans.
+
+**Completion criterion:** valid records survive restart, and invalid files do not cause silent data loss.
+
+### Phase 4 — Confirm library policies
+
+- Confirm student/staff loan periods and maximum active loans.
+- Decide whether overdue borrowers may borrow.
+- Decide whether staff may borrow books and under what conditions.
+- Define late fees only if required.
+
+**Completion criterion:** policies are documented and covered by tests.
+
+### Phase 5 — Improve architecture
+
+- Keep console printing in `ui` classes.
+- Keep repositories focused on data access.
+- Reduce bidirectional service dependencies.
+- Protect model collections from uncontrolled modification.
+
+**Completion criterion:** each layer has a clear responsibility and can be tested independently.
+
+### Phase 6 — Add automated testing and quality checks
+
+- Add unit tests for validators and domain rules.
+- Add service tests for lending, returning, registration, and removal.
+- Add persistence tests using temporary data directories.
+- Test empty, malformed, duplicate, and inconsistent records.
+
+**Completion criterion:** the core workflows pass repeatable automated tests.
+
+### Phase 7 — Consider database migration
+
+When the application needs multiple concurrent users, stronger data integrity, reporting, or larger datasets, consider migrating from text files to a relational database such as SQLite or PostgreSQL. Keep the service layer independent of the storage implementation so the repository implementation can be replaced with minimal changes.
+
+**Completion criterion:** database migration preserves existing records and enforces primary keys, foreign keys, and transaction consistency.
+
+## Testing Checklist
+
+Before treating the application as ready for real library records, test at least these scenarios:
+
+- [ ] Compile all source files from a clean `bin/` directory.
+- [ ] Start the application with empty/missing storage files.
+- [ ] Add a book and verify it remains after restarting.
+- [ ] Register a student and verify both registry and library user records remain consistent.
+- [ ] Hire a staff member and verify the staff record is saved and loaded.
+- [ ] Borrow an available book with a valid student and staff member.
+- [ ] Reject borrowing a book that is already on loan.
+- [ ] Reject borrowing when the borrower has reached the active-loan limit.
+- [ ] Return a book and verify the transaction status and book availability.
+- [ ] Verify overdue status and days-late calculation.
+- [ ] Reject removal of a student or staff member when it would break active or historical loan references.
+- [ ] Load malformed and incomplete lines without corrupting valid records.
+- [ ] Simulate a save failure and verify the user receives a clear error.
+- [ ] Restart the application and verify all IDs remain unique.
+
+---
+
+## Contributing
+
+1. Create a feature branch.
+2. Make a focused change in the appropriate layer.
+3. Compile the complete project using the commands above.
+4. Run the relevant manual or automated tests.
+5. Update this README if architecture, commands, or business rules change.
+6. Commit with a descriptive message.
+
+## License
+
+No license is specified in the supplied project files. Add a `LICENSE` file before distributing or reusing the project publicly.
