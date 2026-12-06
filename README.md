@@ -13,7 +13,6 @@ A Java command-line application for managing a small library's book catalogue, s
 - [Architecture and Responsibilities](#architecture-and-responsibilities)
 - [Class Relationships](#class-relationships)
 - [Business Rules Found in the Code](#business-rules-found-in-the-code)
-- [Build and Run with Terminal](#build-and-run-with-macos-terminal)
 - [Data Storage](#data-storage)
 - [Code Review: Improvements Recommended](#code-review-improvements-recommended)
 - [Recommended Implementation Order](#recommended-implementation-order)
@@ -197,50 +196,6 @@ The following rules are explicitly represented in the supplied source:
 | Phone numbers | `Validator.phone()` accepts 8–15 digits, optionally prefixed by `+`, after removing spaces and hyphens. |
 
 These are current code defaults, not necessarily final business policies. Confirm them with the library owner before production use.
-
-## Build and Run with Terminal
-
-Run the commands from the project root (`Library-Management-System/`). Because the main class declares `package library;`, its fully qualified name is `library.Main`, not `Main`.
-
-### 1. Compile all Java source files
-
-```bash
-rm -rf bin
-mkdir -p bin
-javac -d bin $(find src -name "*.java")
-```
-
-### 2. Run the application
-
-```bash
-java -cp bin library.Main
-```
-
-### 3. Compile and run in one command
-
-```bash
-mkdir -p bin && javac -d bin $(find src -name "*.java") && java -cp bin library.Main
-```
-
-### 4. Verify the compiled main class
-
-```bash
-find bin -name "Main.class"
-```
-
-Expected location:
-
-```text
-bin/library/Main.class
-```
-
-### 5. Clean generated class files
-
-```bash
-rm -rf bin
-```
-
-Keep `.java` source files in `src/`; compile generated `.class` files into `bin/`. Do not edit `.class` files directly.
 
 ## Data Storage
 
