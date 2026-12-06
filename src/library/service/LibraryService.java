@@ -60,6 +60,30 @@ public class LibraryService{
         }
     }
 
+    public void saveBooks() throws LibraryException {
+        try {
+            libRepo.saveBooks(this);
+        } catch (IOException e) {
+            throw new LibraryException("Could not save books to disk: " + e.getMessage(), e);
+        }
+    }
+
+    public void saveUsers() throws LibraryException {
+        try {
+            libRepo.saveUsers(this);
+        } catch (IOException e) {
+            throw new LibraryException("Could not save users to disk: " + e.getMessage(), e);
+        }
+    }
+
+    public void saveLoans() throws LibraryException {
+        try {
+            libRepo.saveLoans(this);
+        } catch (IOException e) {
+            throw new LibraryException("Could not save loans to disk: " + e.getMessage(), e);
+        }
+    }
+
     // ---- Lookups ----
     public Book requireBook(int id) throws LibraryException {
         Book b = findBook(id);
@@ -93,7 +117,7 @@ public class LibraryService{
         return libRepo.findStaff(id);
     }
 
-
+    // ----- Books -----
 
     public boolean searchBooks(String keyword) throws LibraryException {
         String k = Validator.required("Keyword", keyword).toLowerCase();
@@ -101,6 +125,7 @@ public class LibraryService{
         return libRepo.searchBooks(k);
     }
 
+    // Used for user input
     public Book addBook(String title, String author, int year) throws LibraryException {
         int id = libRepo.getNextBookId();
         title = Validator.text("Title", title, 250);
@@ -110,8 +135,8 @@ public class LibraryService{
         Book book = libRepo.addBook(id, title, author, year, true);
 
         if (book == null)
-            throw new LibraryException("A book with ID " + id + " already exists.");
-        save();
+            throw new LibraryException("A book with ID " + (id) + " already exists.");
+        saveBooks();
         return book;
     }
 
@@ -124,10 +149,11 @@ public class LibraryService{
 
         Book book;
 
-        if (id != 0) 
+        if (id != 0) {
             book = libRepo.addBook(id, title, author, year, status);
-        else
+        } else {
             throw new LibraryException("A book with ID " + (id) + " already exists.");
+        }
         return book;
     }
 
@@ -142,7 +168,7 @@ public class LibraryService{
         if (newTitle != null) book.setTitle(newTitle);
         if (newAuthor != null) book.setAuthor(newAuthor);
         if (newYear != null) book.setYear(newYear);
-        save();
+        saveBooks();
         return book;
     }
 
@@ -150,12 +176,14 @@ public class LibraryService{
     public boolean registerStudent(Student s) throws LibraryException{
         if (!libRepo.registerStudent(s)) 
             throw new LibraryException("Unable to register Student: " + s.getName());
+        saveUsers();
         return true;
     }
 
-    public boolean hireStaff(int id, String name, String gender, int age, String phone,
+    // Used for user input
+    public boolean hireStaff(String name, String gender, int age, String phone,
         LocalDate hiredDate, String position, double salary) throws LibraryException {
-        id = (requireFreeUserId(id) == 0) ? libRepo.getNextUserId() : id;
+        int id = libRepo.getNextUserId();
         name = Validator.name(name);
         gender = Validator.gender(gender);
         age = Validator.staffAge(age);
@@ -167,6 +195,27 @@ public class LibraryService{
         if (!libRepo.hireStaff(regService, id, name, gender, age, phone, hired, position, salary)) {
             throw new LibraryException("Unable to create Staff: " + name);
         }
+        saveUsers();
+        return true;
+    }
+
+    // Used by FileManager
+    public boolean hireStaff(int id, String name, String gender, int age, String phone,
+        LocalDate hiredDate, String position, double salary) throws LibraryException {
+        id = (findUser(id) == null || regService.findStudent(id) == null) ? id : 0;
+        name = Validator.name(name);
+        gender = Validator.gender(gender);
+        age = Validator.staffAge(age);
+        phone = requireUniquePhone(phone);
+        LocalDate hired = Validator.hiredDate(hiredDate == null ? null : hiredDate);
+        position = Validator.text("Position", position, 60);
+        salary = Validator.salary(salary);
+
+        if (id != 0) {
+            if (!libRepo.hireStaff(regService, id, name, gender, age, phone, hired, position, salary)) return false;
+        } else {
+            throw new LibraryException("Unable to create Staff: " + name);
+        }
         return true;
     }
 
@@ -174,6 +223,7 @@ public class LibraryService{
         if (!libRepo.removeUser(id)) {
             throw new LibraryException("No user with ID " + id + " to remove");
         }
+        saveUsers();
         return true;
     }
 
@@ -238,11 +288,13 @@ public class LibraryService{
         loan = libRepo.findActiveLoan(bookId);
         if (loan == null)
             throw new LibraryException("The loan could not be created. Please try again.");
-        save();
-
+        
+        saveLoans();
+        saveBooks();
         return loan;
     }
 
+    // Used by FileManager
     public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
         libRepo.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
     }
@@ -256,7 +308,9 @@ public class LibraryService{
             throw new LibraryException("\"" + book.getTitle() + "\" is not currently borrowed.");
 
         libRepo.returnBook(bookId);
-        save();
+
+        saveLoans();
+        saveBooks();
         return loan;
     }
 

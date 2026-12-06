@@ -1,5 +1,6 @@
 package library.service;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 
@@ -39,8 +40,17 @@ public class StudentRegistryService
         regRepo.listStudents();
     }
 
-    public boolean enrol(int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
-        id = (libService.requireFreeUserId(id) == 0) ? libService.getNextUserId() : id;
+    public void saveStudents() throws LibraryException {
+        try {
+            regRepo.saveStudents(this);
+        } catch (IOException e) {
+            throw new LibraryException("Could not save students to disk: " + e.getMessage(), e);
+        }
+    }
+
+    // used for user input
+    public boolean enrol(String name, String gender, int age, String phone, String course, int year) throws LibraryException {
+        int id = libService.getNextUserId();
         name = Validator.name(name);
         gender = Validator.gender(gender);
         age = Validator.studentAge(age);
@@ -50,6 +60,25 @@ public class StudentRegistryService
 
         if (findStudent(id) != null || libService.findUser(id) != null) return false; // unique ID and checks for duplicate ID in library
         if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+        saveStudents();
+        return true;
+    }
+
+    // used in FileManager
+    public boolean enrol(int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
+        id = (findStudent(id) == null || libService.findUser(id) == null) ? id : 0;
+        name = Validator.name(name);
+        gender = Validator.gender(gender);
+        age = Validator.studentAge(age);
+        phone = requireUniquePhone(phone);
+        course = Validator.text("Course", course, 100);
+        year = Validator.studentYear(year);
+
+        if (id != 0) {
+            if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+        } else {
+            throw new LibraryException("A student with ID " + (id) + " already exists.");
+        }
         return true;
     }
 
@@ -63,6 +92,8 @@ public class StudentRegistryService
         if (!regRepo.removeStudent(libService, id)) {
             throw new LibraryException("No student with ID " + id + " to remove");
         }
+        libService.saveUsers();
+        saveStudents();
         return true;
     }
 

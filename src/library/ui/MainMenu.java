@@ -193,7 +193,7 @@ public class MainMenu {
         String course = ask("Course", raw -> Validator.text("Course", raw, 60));
         int year = ask("Year of study (1-6)", raw -> Validator.studentYear(Validator.parseInt("Year", raw)));
 
-        regService.enrol(0, name, gender, age, phone, course, year);
+        regService.enrol(name, gender, age, phone, course, year);
         System.out.println("  Enrolled student with ID " + regService.getStudents().getLast().getId() + ".");
     }
 

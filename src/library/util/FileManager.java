@@ -31,51 +31,10 @@ public class FileManager {
         // Create a directory if there is none
         Files.createDirectories(STORAGE);
 
-        // Save list to books.txt
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(BOOKS_FILE))) {
-            for (Book b : lib.getBooks()) 
-                out.println(b.getId() + splitIndicatorWrite + 
-                            b.getTitle() + splitIndicatorWrite + 
-                            b.getAuthor() + splitIndicatorWrite + 
-                            b.getYear() + splitIndicatorWrite + 
-                            b.getStatus());
-        }
-
-        // Save list to students.txt
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(STUDENTS_FILE))) {
-            for (Student s : reg.getStudents())
-                out.println(s.getId() + splitIndicatorWrite + 
-                            s.getName() + splitIndicatorWrite + 
-                            s.getGender() + splitIndicatorWrite + 
-                            s.getAge() + splitIndicatorWrite + 
-                            s.getPhone()  + splitIndicatorWrite + 
-                            s.getCourse() + splitIndicatorWrite + 
-                            s.getYear());
-        }
-
-        // Save list to users.txt - contains both Students and Staff
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(USERS_FILE))) {
-            for (User u : lib.getUsers())
-                // This is different because it inherits Students and Staff 
-                // Since they both have different properties, I find it easier to create a method to call the properties as a List<String>
-                // Then join them here
-                // Student type only stores two attributes - MEMBER and id
-                out.println(String.join(splitIndicatorWrite, u.toFields()));
-        }
-
-        // Save list to loans.txt - all loanTransactions will live here
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(LOANS_FILE))) {
-            for (LoanTransaction t : lib.getLoans()){
-                String returned = t.isReturned() ? t.getDateReturned().toString() : "";
-                out.println(t.getId() + splitIndicatorWrite +
-                            t.getBookLoan().getId() + splitIndicatorWrite + 
-                            t.getBorrower().getId() + splitIndicatorWrite + 
-                            t.getAssignedLender().getId() + splitIndicatorWrite + 
-                            t.getDateLoaned() + splitIndicatorWrite + 
-                            t.getDateDue() + splitIndicatorWrite + 
-                            returned);
-            } 
-        }
+        saveBooks(lib);
+        saveStudents(reg);
+        saveUsers(lib);
+        saveLoans(lib);
     }
 
     public static void load(LibraryService lib, StudentRegistryService reg) throws IOException, LibraryException {
@@ -190,6 +149,60 @@ public class FileManager {
                     System.out.println("Skipping bad line: " + line);
                 }
             }
+        }
+    }
+
+    public static void saveBooks(LibraryService lib) throws IOException {
+        // Save list to books.txt
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(BOOKS_FILE))) {
+            for (Book b : lib.getBooks()) 
+                out.println(b.getId() + splitIndicatorWrite + 
+                            b.getTitle() + splitIndicatorWrite + 
+                            b.getAuthor() + splitIndicatorWrite + 
+                            b.getYear() + splitIndicatorWrite + 
+                            b.getStatus());
+        }
+    }
+
+    public static void saveStudents(StudentRegistryService reg) throws IOException {
+        // Save list to students.txt
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(STUDENTS_FILE))) {
+            for (Student s : reg.getStudents())
+                out.println(s.getId() + splitIndicatorWrite + 
+                            s.getName() + splitIndicatorWrite + 
+                            s.getGender() + splitIndicatorWrite + 
+                            s.getAge() + splitIndicatorWrite + 
+                            s.getPhone()  + splitIndicatorWrite + 
+                            s.getCourse() + splitIndicatorWrite + 
+                            s.getYear());
+        }
+    }
+
+    public static void saveUsers(LibraryService lib) throws IOException {
+        // Save list to users.txt - contains both Students and Staff
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(USERS_FILE))) {
+            for (User u : lib.getUsers())
+                // This is different because it inherits Students and Staff 
+                // Since they both have different properties, I find it easier to create a method to call the properties as a List<String>
+                // Then join them here
+                // Student type only stores two attributes - MEMBER and id
+                out.println(String.join(splitIndicatorWrite, u.toFields()));
+        }
+    }
+
+    public static void saveLoans(LibraryService lib) throws IOException {
+        // Save list to loans.txt - all loanTransactions will live here
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(LOANS_FILE))) {
+            for (LoanTransaction t : lib.getLoans()){
+                String returned = t.isReturned() ? t.getDateReturned().toString() : "";
+                out.println(t.getId() + splitIndicatorWrite +
+                            t.getBookLoan().getId() + splitIndicatorWrite + 
+                            t.getBorrower().getId() + splitIndicatorWrite + 
+                            t.getAssignedLender().getId() + splitIndicatorWrite + 
+                            t.getDateLoaned() + splitIndicatorWrite + 
+                            t.getDateDue() + splitIndicatorWrite + 
+                            returned);
+            } 
         }
     }
 }

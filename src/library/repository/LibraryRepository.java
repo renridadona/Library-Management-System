@@ -353,5 +353,9 @@ public class LibraryRepository {
 
     public void load(LibraryService lib, StudentRegistryService reg) throws IOException, LibraryException { FileManager.load(lib, reg); }
     public void save(LibraryService lib, StudentRegistryService reg) throws IOException { FileManager.save(lib, reg); }
+
+    public void saveBooks(LibraryService lib) throws IOException { FileManager.saveBooks(lib); }
+    public void saveUsers(LibraryService lib) throws IOException { FileManager.saveUsers(lib); }
+    public void saveLoans(LibraryService lib) throws IOException { FileManager.saveLoans(lib); }
 }
 
