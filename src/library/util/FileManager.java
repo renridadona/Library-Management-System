@@ -48,10 +48,11 @@ public class FileManager {
                     String gender = p[2];
                     int age = Integer.parseInt(p[3]);
                     String phone = p[4];
-                    String course = p[5];
-                    int year = Integer.parseInt(p[6]);
+                    boolean active = Boolean.parseBoolean(p[5]);
+                    String course = p[6];
+                    int year = Integer.parseInt(p[7]);
 
-                    if (!reg.enrol(id, name, gender, age, phone, course, year))
+                    if (!reg.enrol(id, name, gender, age, phone, course, year, active))
                         System.out.print("Duplicate ID, skipping: " + line);
                     
                 } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
@@ -88,7 +89,7 @@ public class FileManager {
                     // Student being 8 in length and Staff 9
                     // The -7 here allows both types to store in an array of 9
                     // Preventing any issues if the last one is used for Student
-                    String[] p = line.split(splitIndicatorRead, -7);
+                    String[] p = line.split(splitIndicatorRead, -8);
                     // Variables of the shared properties
                     int id = Integer.parseInt(p[1]);
 
@@ -98,11 +99,12 @@ public class FileManager {
                             String gender = p[3];
                             int age = Integer.parseInt(p[4]);
                             String phone = p[5];
-                            LocalDate hiredDate = LocalDate.parse(p[6]);
-                            String position = p[7];
-                            double salary = Double.parseDouble(p[8]);
+                            boolean active = Boolean.parseBoolean(p[6]);
+                            LocalDate hiredDate = LocalDate.parse(p[7]);
+                            String position = p[8];
+                            double salary = Double.parseDouble(p[9]);
 
-                            if (!lib.hireStaff(id, name, gender, age, phone, hiredDate, position, salary))
+                            if (!lib.hireStaff(id, name, gender, age, phone, hiredDate, position, salary, active))
                                 System.out.println("Duplicate ID, skipping: " + line);
                             break;
 
@@ -132,7 +134,7 @@ public class FileManager {
                     String[] p = line.split(splitIndicatorRead, -1);
                     int id = Integer.parseInt(p[0]);
                     Book bookLoan = lib.requireBook(Integer.parseInt(p[1]));
-                    User borrower = lib.requireUser(Integer.parseInt(p[2]));
+                    User borrower = reg.findStudent(Integer.parseInt(p[2]));
                     Staff assignedLender = lib.requireStaff(Integer.parseInt(p[3]));
                     LocalDate dateLoaned = LocalDate.parse(p[4]);
                     LocalDate dateDue = LocalDate.parse(p[5]);
@@ -172,7 +174,8 @@ public class FileManager {
                             s.getName() + splitIndicatorWrite + 
                             s.getGender() + splitIndicatorWrite + 
                             s.getAge() + splitIndicatorWrite + 
-                            s.getPhone()  + splitIndicatorWrite + 
+                            s.getPhone() + splitIndicatorWrite + 
+                            s.isActive() + splitIndicatorWrite +
                             s.getCourse() + splitIndicatorWrite + 
                             s.getYear());
         }

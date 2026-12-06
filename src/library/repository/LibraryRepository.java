@@ -124,7 +124,7 @@ public class LibraryRepository {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Hired Date", "Position", "Salary"};
         System.out.println("\n======Hired Staff======");
         
-        for (User u : library.getUsers()) {
+        for (User u : library.getUsers().stream().filter(u -> u.isActive()).toList()) {
             if (u instanceof Staff s) {
                 rows.add(new String[] {
                     String.valueOf(s.getId()),
@@ -290,10 +290,10 @@ public class LibraryRepository {
     }
 
     // add staff into the list (composition)
-    public boolean hireStaff(StudentRegistryService reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary) 
+    public boolean hireStaff(StudentRegistryService reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary, boolean active) 
         throws LibraryException
     {
-        User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary);
+        User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary, active);
         if (findUser(s.getId()) != null | reg.findStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
         addUser(s);
         return true;
@@ -301,7 +301,7 @@ public class LibraryRepository {
 
     // add users into the list (aggregation)
     public boolean registerStudent(Student s) {
-        if (findUser(s.getId()) != null) return false;
+        if (findUser(s.getId()) != null || !s.isActive()) return false;
         addUser(s);
         return true;
     }
@@ -325,7 +325,17 @@ public class LibraryRepository {
         // refuse if user has loans not yet returned
         for (LoanTransaction t : library.getLoans())
             if (t.getBorrower().getId() == id && !t.isReturned()) return false;
-        return library.getUsers().removeIf(u -> u.getId() == id);
+        // check whether it's a MEMBER or STAFF
+        User u = findUser(id);
+        if (u == null) return false;
+        if (u instanceof Staff s) {
+            // just soft delete if staff
+            s.deactivate();
+        } else {
+            // remove reference from list if it's a student
+            return library.getUsers().remove(u);
+        }
+        return true;
     }
 
     public LoanTransaction findActiveLoan(int bookId) {

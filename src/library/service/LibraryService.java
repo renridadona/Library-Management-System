@@ -192,7 +192,7 @@ public class LibraryService{
         position = Validator.text("Position", position, 60);
         salary = Validator.salary(salary);
 
-        if (!libRepo.hireStaff(regService, id, name, gender, age, phone, hired, position, salary)) {
+        if (!libRepo.hireStaff(regService, id, name, gender, age, phone, hired, position, salary, true)) {
             throw new LibraryException("Unable to create Staff: " + name);
         }
         saveUsers();
@@ -201,7 +201,7 @@ public class LibraryService{
 
     // Used by FileManager
     public boolean hireStaff(int id, String name, String gender, int age, String phone,
-        LocalDate hiredDate, String position, double salary) throws LibraryException {
+        LocalDate hiredDate, String position, double salary, boolean active) throws LibraryException {
         id = (findUser(id) == null || regService.findStudent(id) == null) ? id : 0;
         name = Validator.name(name);
         gender = Validator.gender(gender);
@@ -212,7 +212,7 @@ public class LibraryService{
         salary = Validator.salary(salary);
 
         if (id != 0) {
-            if (!libRepo.hireStaff(regService, id, name, gender, age, phone, hired, position, salary)) return false;
+            if (!libRepo.hireStaff(regService, id, name, gender, age, phone, hired, position, salary, active)) return false;
         } else {
             throw new LibraryException("Unable to create Staff: " + name);
         }
@@ -351,7 +351,7 @@ public class LibraryService{
     private String requireUniquePhone(String raw) throws LibraryException {
         String phone = Validator.phone(raw);
         for (User u : getUsers())
-            if (phone.equals(u.getPhone()))
+            if (phone.equals(u.getPhone()) && !u.isActive())
                 throw new LibraryException("Phone " + phone + " is already registered to " + u.getName() + ".");
         return phone;
     }

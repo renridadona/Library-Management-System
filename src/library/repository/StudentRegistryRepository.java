@@ -30,8 +30,8 @@ public class StudentRegistryRepository {
     }
 
     // students must be enrolled into the registry first before they are able to be registered into the library
-    public boolean enrol(LibraryService lib, int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
-        Student s = new Student(id, name, gender, age, phone, course, year);
+    public boolean enrol(LibraryService lib, int id, String name, String gender, int age, String phone, String course, int year, boolean active) throws LibraryException {
+        Student s = new Student(id, name, gender, age, phone, course, year, active);
         registry.getStudents().add(s);
         if (!lib.incrementUserId(s)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
         return true;
@@ -45,9 +45,10 @@ public class StudentRegistryRepository {
 
     // Data access
     // removes the student from both the library and registry
-    public boolean removeStudent(LibraryService lib, int id) throws LibraryException {
-        lib.removeUser(id);
-        return registry.getStudents().removeIf(u -> u.getId() == id);
+    public boolean removeStudent(int id) throws LibraryException {
+        Student s = findStudent(id);
+        s.deactivate();
+        return true;
     }
 
     // Data access
@@ -55,7 +56,7 @@ public class StudentRegistryRepository {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
         System.out.println("\n======Enrolled Students======");
         
-        for (Student s : registry.getStudents()) {
+        for (Student s : registry.getStudents().stream().filter(s -> s.isActive()).toList()) {
             rows.add(new String[] {
                         String.valueOf(s.getId()),
                         s.getName(),

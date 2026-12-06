@@ -277,7 +277,7 @@ public class MainMenu {
         String position = ask("Position", raw -> Validator.text("Position", raw, 60));
         double salary = ask("Salary", raw -> Validator.salary(Validator.parseDouble("Salary", raw)));
 
-        libService.hireStaff(0, name, gender, age, phone, hired, position, salary);
+        libService.hireStaff(name, gender, age, phone, hired, position, salary);
         System.out.println("  Registered staff with ID " + libService.getUsers().getLast().getId() + ".");
     }
 

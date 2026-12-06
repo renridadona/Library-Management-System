@@ -59,13 +59,13 @@ public class StudentRegistryService
         year = Validator.studentYear(year);
 
         if (findStudent(id) != null || libService.findUser(id) != null) return false; // unique ID and checks for duplicate ID in library
-        if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+        if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year, true)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
         saveStudents();
         return true;
     }
 
     // used in FileManager
-    public boolean enrol(int id, String name, String gender, int age, String phone, String course, int year) throws LibraryException {
+    public boolean enrol(int id, String name, String gender, int age, String phone, String course, int year, boolean active) throws LibraryException {
         id = (findStudent(id) == null || libService.findUser(id) == null) ? id : 0;
         name = Validator.name(name);
         gender = Validator.gender(gender);
@@ -75,7 +75,7 @@ public class StudentRegistryService
         year = Validator.studentYear(year);
 
         if (id != 0) {
-            if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+            if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year, active)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
         } else {
             throw new LibraryException("A student with ID " + (id) + " already exists.");
         }
@@ -89,9 +89,13 @@ public class StudentRegistryService
     }
 
     public boolean removeStudent(int id) throws LibraryException {
-        if (!regRepo.removeStudent(libService, id)) {
+        if (!regRepo.removeStudent(id)) {
             throw new LibraryException("No student with ID " + id + " to remove");
         }
+        if (libService.findUser(id) != null) {
+            libService.removeUser(id);
+        }
+
         libService.saveUsers();
         saveStudents();
         return true;

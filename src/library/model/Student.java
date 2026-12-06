@@ -13,8 +13,8 @@ public class Student extends User {
         this.year = 0;
     }
     
-    public Student(int id, String name, String gender, int age, String phone, String course, int year) {
-        super(id, name, gender, age, phone);
+    public Student(int id, String name, String gender, int age, String phone, String course, int year, boolean active) {
+        super(id, name, gender, age, phone, active);
         this.course = course;
         this.year = year;
     }

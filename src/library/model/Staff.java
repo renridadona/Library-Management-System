@@ -16,8 +16,8 @@ public class Staff extends User {
     }
     
     public Staff(int id, String name, String gender, int age, String phone, 
-            LocalDate hiredDate, String position, double salary) {
-        super(id, name, gender, age, phone);
+            LocalDate hiredDate, String position, double salary, boolean active) {
+        super(id, name, gender, age, phone, active);
         this.hiredDate = hiredDate;
         this.position = position;
         this.salary = salary;
