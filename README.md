@@ -12,7 +12,7 @@ A Java command-line application for managing a small library's book catalogue, s
 - [Project Structure](#project-structure)
 - [Architecture and Responsibilities](#architecture-and-responsibilities)
 - [Class Relationships](#class-relationships)
-- [Business Rules in the Code](#business-rules-in-the-code)
+- [Business Rules](#business-rules)
 - [Data Storage](#data-storage)
 
 ## Overview
@@ -176,7 +176,7 @@ classDiagram
     StudentRegistryService --> LibraryService : coordinates with
 ```
 
-## Business Rules in the Code
+## Business Rules
 
 The following rules are explicitly represented in the supplied source:
 
