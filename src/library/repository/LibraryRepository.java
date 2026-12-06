@@ -244,19 +244,23 @@ public class LibraryRepository {
         if (bookloan.getStatusBool() == false){
             return null;
         }
-        addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender);
+        if (!addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender))
+            return null;
         bookloan.setStatus(false);
 
         return library.getLoans().getLast();
     }
 
     // lend book (overrides the default users' due date)
-    public void lendBook(Book bookloan, User borrower, Staff assignedLender, LocalDate DateDue) {
+    public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender, LocalDate DateDue) {
         if (bookloan.getStatusBool() == false){
-            return;
+            return null;
         }
-        addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, LocalDate.now(), DateDue, null);
+        if (!addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, LocalDate.now(), DateDue, null))
+            return null;
         bookloan.setStatus(false);
+
+        return library.getLoans().getLast();
     }
 
     // return the book
@@ -307,18 +311,20 @@ public class LibraryRepository {
     }
 
     // create the transaction
-    public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender) {
+    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender) {
         LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender);
-        library.getLoans().add(t);
+        if (!library.getLoans().add(t)) return false;
         if (t.getId() >= library.getNextLoanTransactionId()) 
             library.setNextLoanTransactionId(t.getId() + 1);
+        return true;
     }
 
-    public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
+    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
         LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
-        library.getLoans().add(t);
+        if (!library.getLoans().add(t)) return false;
         if (t.getId() >= library.getNextLoanTransactionId()) 
             library.setNextLoanTransactionId(t.getId() + 1);
+        return true;
     }
 
     public boolean removeUser(int id) {

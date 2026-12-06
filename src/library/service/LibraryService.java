@@ -295,8 +295,8 @@ public class LibraryService{
     }
 
     // Used by FileManager
-    public void addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
-        libRepo.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
+    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
+        return libRepo.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
     }
 
     // Todo: add another lendBook validate that utilize the Due Date override

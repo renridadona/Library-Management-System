@@ -5,7 +5,6 @@ import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 
 import library.exception.LibraryException;
 import library.model.Book;
@@ -17,6 +16,12 @@ import library.service.LibraryService;
 import library.service.StudentRegistryService;
 
 public class FileManager {
+    @FunctionalInterface 
+    private interface LineHandler {
+    /** @return false if the record was rejected as a duplicate */
+    boolean handle(String[] p) throws LibraryException;
+    }
+
     // Saves in storage in the root directory
     private static final Path STORAGE = Path.of("src/library/storage");
     private static final Path BOOKS_FILE = STORAGE.resolve("books.txt");
@@ -39,119 +44,61 @@ public class FileManager {
 
     public static void load(LibraryService lib, StudentRegistryService reg) throws IOException, LibraryException {
         // Load registry
-        if (Files.exists(STUDENTS_FILE)) {
-            for (String line : Files.readAllLines(STUDENTS_FILE)) {
-                try {
-                    String[] p = line.split(splitIndicatorRead);
-                    int id = Integer.parseInt(p[0]);
-                    String name = p[1];
-                    String gender = p[2];
-                    int age = Integer.parseInt(p[3]);
-                    String phone = p[4];
-                    boolean active = Boolean.parseBoolean(p[5]);
-                    String course = p[6];
-                    int year = Integer.parseInt(p[7]);
+        loadFile(STUDENTS_FILE, p -> reg.enrol(
+            Integer.parseInt(p[0]), // id
+            p[1], // name
+            p[2], //gender
+            Integer.parseInt(p[3]), // age
+            p[4], // phone
+            p[6], // course
+            Integer.parseInt(p[7]), // year
+            Boolean.parseBoolean(p[5])) // active
+        ); 
 
-                    if (!reg.enrol(id, name, gender, age, phone, course, year, active))
-                        System.out.print("Duplicate ID, skipping: " + line);
-                    
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-                    System.out.println("Skipping bad line: " + line);
-                }
-            }
-        }
-
-        // Load Books
-        if (Files.exists(BOOKS_FILE)) {
-            for (String line : Files.readAllLines(BOOKS_FILE)) {
-                try {
-                    String[] p = line.split(splitIndicatorRead);
-                    int id = Integer.parseInt(p[0]);
-                    String title = p[1];
-                    String author = p[2];
-                    int year = Integer.parseInt(p[3]);
-                    boolean status = p[4].equals("AVAILABLE") ? true : false;
-
-                    if (lib.addBook(id, title, author, year, status) == null)
-                        System.out.print("Duplicate ID, skipping: " + line);
-
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-                    System.out.println("Skipping bad line: " + line);
-                }
-            }
-        }
+        // Load books
+        loadFile(BOOKS_FILE, p -> lib.addBook(
+            Integer.parseInt(p[0]), // id
+            p[1], // title
+            p[2], // author
+            Integer.parseInt(p[3]), // year
+            p[4].equals("AVAILABLE") // status
+        ) != null
+        );
 
         // Load Users
-        if (Files.exists(USERS_FILE)) {
-            for (String line : Files.readAllLines(USERS_FILE)) {
-                try {
-                    // Because both user types have different array length
-                    // Student being 2 in length and Staff 10
-                    // The -8 here allows both types to store in an array of 10
-                    // Preventing any issues if the last one is used for Student
-                    String[] p = line.split(splitIndicatorRead, -8);
-                    // Variables of the shared properties
-                    int id = Integer.parseInt(p[1]);
-
-                    switch (p[0]) {
-                        case "STAFF":
-                            String name = p[2];
-                            String gender = p[3];
-                            int age = Integer.parseInt(p[4]);
-                            String phone = p[5];
-                            boolean active = Boolean.parseBoolean(p[6]);
-                            LocalDate hiredDate = LocalDate.parse(p[7]);
-                            String position = p[8];
-                            double salary = Double.parseDouble(p[9]);
-
-                            if (!lib.hireStaff(id, name, gender, age, phone, hiredDate, position, salary, active))
-                                System.out.println("Duplicate ID, skipping: " + line);
-                            break;
-
-                        case "MEMBER":
-                            // Takes the id and find the student inside the registry
-                            Student s = reg.findStudent(Integer.parseInt(p[1]));
-                            
-                            if (!lib.registerStudent(s)) {
-                                System.out.print("Duplicate ID, skipping: " + line);
-                            }
-                            break;
-                        default :
-                            System.out.println("Unknown type, skipping: " + line);
-                            continue;
-                    }
-
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException | DateTimeParseException e) {
-                    System.out.println("Skipping bad line: " + line);
-                }
+        loadFile(USERS_FILE, p -> {
+            int id = Integer.parseInt(p[1]);
+            switch (p[0]) {
+                case "STAFF":
+                    return lib.hireStaff(id, p[2], p[3], Integer.parseInt(p[4]), p[5],
+                        LocalDate.parse(p[7]), p[8], Double.parseDouble(p[9]),
+                        Boolean.parseBoolean(p[6]));
+                case "MEMBER":
+                    Student s = reg.findStudent(id);
+                    if (s == null)
+                        throw new IllegalArgumentException("student " + id + " not in registry");
+                    return lib.registerStudent(s);
+                default:
+                    throw new IllegalArgumentException("unknown type '" + p[0] + "'");
             }
-        }
+        });
 
         // Load Loans
-        if (Files.exists(LOANS_FILE)) {
-            for (String line : Files.readAllLines(LOANS_FILE)) {
-                try {
-                    String[] p = line.split(splitIndicatorRead, -1);
-                    int id = Integer.parseInt(p[0]);
-                    Book bookLoan = lib.requireBook(Integer.parseInt(p[1]));
-                    User borrower = reg.findStudent(Integer.parseInt(p[2]));
-                    Staff assignedLender = lib.requireStaff(Integer.parseInt(p[3]));
-                    LocalDate dateLoaned = LocalDate.parse(p[4]);
-                    LocalDate dateDue = LocalDate.parse(p[5]);
-                    LocalDate dateReturned = p[6].isEmpty() ? null : LocalDate.parse(p[6]);
-                    
-                    if (bookLoan == null || borrower == null || assignedLender == null) {
-                        System.out.println("Loan refers to a missing record, skipping: " + line);
-                        continue;
-                    }
+        loadFile(LOANS_FILE, p -> {
+            int id = Integer.parseInt(p[0]);
+            Book bookLoan = lib.requireBook(Integer.parseInt(p[1]));
+            User borrower = reg.findStudent(Integer.parseInt(p[2]));
+            Staff assignedLender = lib.requireStaff(Integer.parseInt(p[3]));
+            LocalDate dateLoaned = LocalDate.parse(p[4]);
+            LocalDate dateDue = LocalDate.parse(p[5]);
+            LocalDate dateReturned = p[6].isEmpty() ? null : LocalDate.parse(p[6]);
 
-                    lib.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
-
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException | DateTimeParseException e) {
-                    System.out.println("Skipping bad line: " + line);
-                }
+            if (bookLoan == null || borrower == null || assignedLender == null) {
+                throw new IllegalArgumentException("Loan refers to a missing record, skipping: " + id);
             }
-        }
+
+            return lib.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
+        });
     }
 
     public static void saveBooks(LibraryService lib) throws IOException {
@@ -207,5 +154,30 @@ public class FileManager {
                             returned);
             } 
         }
+    }
+
+    private static void loadFile(Path file, LineHandler handler) throws IOException {
+        if (!Files.exists(file)) return;
+
+        int loaded = 0, skipped = 0, lineNo = 0;
+        for (String line : Files.readAllLines(file)) {
+            lineNo++;
+
+            if (line.isBlank()) continue;
+
+            try {
+                String[] p = line.split(splitIndicatorRead, -1);
+                if (handler.handle(p)) {
+                    loaded++;
+                } else {
+                    System.out.println(file.getFileName() + ":" + lineNo + " duplicate ID, skipping: " + line);
+                }
+            } catch (LibraryException | RuntimeException e) {
+                skipped++;
+                System.out.println(file.getFileName() + ":" + lineNo + " skipped ("
+                    + e.getClass().getSimpleName() + ": " + e.getMessage() + "): " + line);
+            }
+        }
+        System.out.println(file.getFileName() + ": " + loaded + " loaded, " + skipped + " skipped");
     }
 }
