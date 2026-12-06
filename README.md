@@ -13,7 +13,7 @@ A Java command-line application for managing a small library's book catalogue, s
 - [Architecture and Responsibilities](#architecture-and-responsibilities)
 - [Class Relationships](#class-relationships)
 - [Business Rules Found in the Code](#business-rules-found-in-the-code)
-- [Build and Run with macOS Terminal](#build-and-run-with-macos-terminal)
+- [Build and Run with Terminal](#build-and-run-with-macos-terminal)
 - [Data Storage](#data-storage)
 - [Code Review: Improvements Recommended](#code-review-improvements-recommended)
 - [Recommended Implementation Order](#recommended-implementation-order)
@@ -198,7 +198,7 @@ The following rules are explicitly represented in the supplied source:
 
 These are current code defaults, not necessarily final business policies. Confirm them with the library owner before production use.
 
-## Build and Run with macOS Terminal
+## Build and Run with Terminal
 
 Run the commands from the project root (`Library-Management-System/`). Because the main class declares `package library;`, its fully qualified name is `library.Main`, not `Main`.
 
