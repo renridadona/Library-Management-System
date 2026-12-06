@@ -12,7 +12,7 @@ A Java command-line application for managing a small library's book catalogue, s
 - [Project Structure](#project-structure)
 - [Architecture and Responsibilities](#architecture-and-responsibilities)
 - [Class Relationships](#class-relationships)
-- [Business Rules Found in the Code](#business-rules-in-the-code)
+- [Business Rules in the Code](#business-rules-in-the-code)
 - [Data Storage](#data-storage)
 
 ## Overview
