@@ -214,16 +214,6 @@ classDiagram
 4. `Library` creates a `LoanTransaction` that references the selected `Book`, borrowing `Student`, and lending `Staff` member.
 5. When the book is returned, the transaction receives a return date and the referenced book is marked available again.
 
-### 5. Relationship design recommendations
-
-The current relationships work for a small console application, but the following improvements are recommended as the system grows:
-
-- **Avoid business services inheriting domain entities.** `LibraryBLL extends Library` and `StudentRegistryBLL extends StudentRegistry` mix business-service responsibilities with domain state. Prefer composition: let `LibraryBLL` hold a `Library` reference and let `StudentRegistryBLL` hold a `StudentRegistry` reference. This makes responsibilities clearer and unit testing easier.
-- **Make loan references stable.** `LoanTransaction` currently stores direct object references. This is convenient in memory, but the file loader must resolve and validate the book, borrower, and lender IDs when rebuilding each transaction. A relational database version should use foreign keys (`book_id`, `borrower_id`, and `lender_staff_id`).
-- **Protect transaction history.** A book or user with historical loans should not be hard-deleted if doing so would make old transactions unreadable. Prefer an active/inactive status or archival policy.
-- **Enforce one active loan per book.** The relationship implies a book can have many historical loans but only one unreturned loan at a time. Enforce this rule in the business layer and validate it when loading files.
-- **Coordinate student removal.** Since the same `Student` is referenced by both the registry and library, removal must update both sides consistently and must not remove a student who still has an active loan.
-
 ## Data files
 
 The application uses the relative directory `storage/` (resolved from the process working directory). **Important source-layout mismatch:** the submitted sample data files are located in `src/storage/`, but `FileManager` reads and writes `storage/` at the project root. Running from the project root therefore does not automatically load the sample files in `src/storage/`. Before using existing records, move/copy the four data files into a root-level `storage/` directory, or update `FileManager` to use one consistent configured path. Do not let the application create a new empty root-level data set and then mistake it for the supplied records.
@@ -296,4 +286,7 @@ The Student Registry menu provides options to list students, enrol a student, re
 - Attempt to remove a borrower with an active loan.
 - Restart and verify loan dates, return dates, and book availability are consistent.
 - Test missing, malformed, and unreadable storage files.
+
+## Testing
+Hello
 
