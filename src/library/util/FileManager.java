@@ -86,8 +86,8 @@ public class FileManager {
             for (String line : Files.readAllLines(USERS_FILE)) {
                 try {
                     // Because both user types have different array length
-                    // Student being 8 in length and Staff 9
-                    // The -7 here allows both types to store in an array of 9
+                    // Student being 2 in length and Staff 10
+                    // The -8 here allows both types to store in an array of 10
                     // Preventing any issues if the last one is used for Student
                     String[] p = line.split(splitIndicatorRead, -8);
                     // Variables of the shared properties
