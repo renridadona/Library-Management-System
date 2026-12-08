@@ -285,7 +285,7 @@ public class MainMenu {
         int id = askId("User ID");
         
         libService.removeUser(id);
-        System.out.println("  Removed user with ID " + id + "from the library.");
+        System.out.println("  Removed user with ID " + id + " from the library.");
     }
 
     // =====================================================

@@ -37,13 +37,11 @@ public class StudentRegistryRepository {
         return true;
     }
 
-    // Data access
     public Student findStudent(int id) {
         for (Student s : registry.getStudents()) if (s.getId() == id) return s;
         return null;
     }
 
-    // Data access
     // removes the student from both the library and registry
     public boolean removeStudent(int id) throws LibraryException {
         Student s = findStudent(id);
@@ -51,10 +49,9 @@ public class StudentRegistryRepository {
         return true;
     }
 
-    // Data access
     public void listStudents() {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
-        System.out.println("\n======Enrolled Students======");
+        int count = 0;
         
         for (Student s : registry.getStudents().stream().filter(s -> s.isActive()).toList()) {
             rows.add(new String[] {
@@ -66,10 +63,13 @@ public class StudentRegistryRepository {
                         s.getCourse(),
                         String.valueOf(s.getYear())
                     });
+            count++;
         }
         if (rows.isEmpty()){
             return;
         }
+        System.out.println("\n====== " + count + " Enrolled Students ======");
+
         TablePrinter.print(headers, rows);
         rows.clear();
     }

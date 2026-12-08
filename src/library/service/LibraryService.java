@@ -52,6 +52,8 @@ public class LibraryService{
         }
     }
 
+    // ----- Saves -----
+
     public void save() throws LibraryException {
         try {
             libRepo.save(this, regService);
@@ -85,6 +87,7 @@ public class LibraryService{
     }
 
     // ---- Lookups ----
+
     public Book requireBook(int id) throws LibraryException {
         Book b = findBook(id);
         if (b == null) throw new LibraryException("No book found with ID " + id + ".");
@@ -173,9 +176,21 @@ public class LibraryService{
     }
 
     // ---- Users ----
+
     public boolean registerStudent(Student s) throws LibraryException{
-        if (s == null || !libRepo.registerStudent(s)) {
+        // avoids a raw exception error message if there's no object found
+        if (s == null) {
             throw new LibraryException("No Student with this ID is not in the registry.");
+        }
+        // if found - checks if it can be registered
+        if (!libRepo.registerStudent(s)) {
+            // if not - checks if it's still active
+            if (!s.isActive()) {
+                // throws exception message if student is found but it's been soft deleted
+                throw new LibraryException("No Student with ID " + s.getId() + " is not in the registry.");
+            }
+            // thows when the student is already registered in the library
+            throw new LibraryException("This student is already registered in the library.");
         }
             
         saveUsers();
@@ -230,6 +245,7 @@ public class LibraryService{
     }
 
     // ---- Show lists ----
+
     public void listBooks() {
         if (libRepo.getBooks().isEmpty()) {
             System.out.println("  No books yet.");
@@ -270,6 +286,7 @@ public class LibraryService{
     }
 
     // ---- Loans ----
+
     public LoanTransaction lendBook(int bookId, int borrowerId, int staffId, double rate) throws LibraryException {
         Book book = requireBook(bookId);
         User borrower = requireUser(borrowerId);

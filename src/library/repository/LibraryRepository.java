@@ -32,6 +32,8 @@ public class LibraryRepository {
     public LibraryRepository(int id, String name, String location, String contactNumber, int yearEst) {
         library = new Library(id, name, location, contactNumber, yearEst);
     }
+
+    // ----- getter/setter methods -----
     
     public String getName() {
         return library.getName();
@@ -61,7 +63,8 @@ public class LibraryRepository {
         library.setNextUserId(nextUserId);
     }
 
-    // Data access
+    // ---- Lookups -----
+
     // find an object and return it from the id
     public Book findBook(int id) {
         for (Book b : library.getBooks()) if (b.getId() == id) return b;
@@ -78,9 +81,12 @@ public class LibraryRepository {
         return (u instanceof Staff s) ? s : null;
     }
 
+    // ----- Listings -----
+
     // search book by author or title
     public boolean searchBooks(String title) throws LibraryException {
-        System.out.println("\n======Search result======");
+        int count = 0;
+
         for (Book b : library.getBooks()) {
             if (b.getTitle().toLowerCase().contains(title) || b.getAuthor().toLowerCase().contains(title)) {
                 rows.add(new String[] {
@@ -90,11 +96,14 @@ public class LibraryRepository {
                     String.valueOf(b.getYear()),
                     b.getStatus()
                 });
+                count++;
             }
         }
         if (rows.isEmpty()) {
             return false;
         }
+        System.out.println("\n====== Search result (" + count + " found)======");
+
         TablePrinter.print(bookHeaders, rows);
         rows.clear();
         return true;
@@ -102,7 +111,7 @@ public class LibraryRepository {
 
     // shows every book in the list
     public void listBooks() {
-        System.out.println("\n====== Listed Books ======");
+        int count = 0;
         
         for (Book b : library.getBooks()) {
             rows.add(new String[] {
@@ -112,17 +121,20 @@ public class LibraryRepository {
                 String.valueOf(b.getYear()),
                 b.getStatus()
             });
+            count++;
         }
         if (rows.isEmpty()) {
             return;
         }
+        System.out.println("\n====== " + count + " Listed Books ======");
+
         TablePrinter.print(bookHeaders, rows);
         rows.clear();
     }
 
     public void listStaff() {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Hired Date", "Position", "Salary"};
-        System.out.println("\n====== Hired Staff ======");
+        int count = 0;
         
         for (User u : library.getUsers().stream().filter(u -> u.isActive()).toList()) {
             if (u instanceof Staff s) {
@@ -136,18 +148,21 @@ public class LibraryRepository {
                     s.getPosition(),
                     "$" + String.valueOf(s.getSalary())
                 });
+                count++;
             }
         }
         if (rows.isEmpty()){
             return;
         }
+        System.out.println("\n====== " + count + " Hired Staff ======");
+
         TablePrinter.print(headers, rows);
         rows.clear();
     }
 
     public void listStudents() {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
-        System.out.println("\n====== Registered Students ======");
+        int count = 0;
         
         for (User u : library.getUsers()) {
             if (u instanceof Student s) {
@@ -160,18 +175,21 @@ public class LibraryRepository {
                     s.getCourse(),
                     String.valueOf(s.getYear())
                 });
+                count++;
             }
         }
         if (rows.isEmpty()){
             return;
         }
+        System.out.println("\n====== " + count + " Registered Students ======");
+
         TablePrinter.print(headers, rows);
         rows.clear();
     }
 
     public void listLoans() {
         String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned", "Status", "Late Fees"};
-        System.out.println("\n====== Listed Loans ======");
+        int count = 0;
         
         for (LoanTransaction t : library.getLoans()) {
             rows.add(new String[] {
@@ -185,17 +203,20 @@ public class LibraryRepository {
                 t.getStatus(),
                 String.format("$%,.2f", t.getLateFee()) 
             });
+            count++;
         }
         if (rows.isEmpty()){
             return;
         }
+        System.out.println("\n====== " + count + " Listed Loans ======");
+
         TablePrinter.print(headers, rows);
         rows.clear();
     }
 
     public void listPendingLoans() {
         String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status", "Days Late", "Late Fees"};
-        System.out.println("\n====== Pending Loans ======");
+        int count = 0;
         
         for (LoanTransaction t : library.getLoans()) {
             if (t.getDateReturned() == null) {
@@ -209,18 +230,21 @@ public class LibraryRepository {
                     String.valueOf(t.getDaysLate()),
                     String.format("$%,.2f", t.getLateFee()) 
                 });
+                count++;
             }
         } 
         if (rows.isEmpty()){
             return;
         }
+        System.out.println("\n====== " + count + " Pending Loans ======");
+
         TablePrinter.print(headers, rows);
         rows.clear();
     }
 
     public void listOverDueLoans() {
         String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Days Late", "Late Fees"};
-        System.out.println("\n====== OverDue Loans ======");
+        int count = 0;
         
         for (LoanTransaction t : library.getLoans()) {
             if (t.isOverdue()) {
@@ -233,14 +257,19 @@ public class LibraryRepository {
                     String.valueOf(t.getDaysLate()),
                     String.format("$%,.2f", t.getLateFee()) 
                 });
+                count++;
             }
         } 
         if (rows.isEmpty()){
             return;
         }
+        System.out.println("\n====== " + count + " OverDue Loans ======");
+
         TablePrinter.print(headers, rows);
         rows.clear();
     }
+
+    // ----- Books -----
 
     // method lend book
     public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender, double rate) {
@@ -290,6 +319,8 @@ public class LibraryRepository {
         return b;
     }
 
+    // ----- Users -----
+
     public void addUser(User s) {
         library.getUsers().add(s);
         if (s.getId() >= library.getNextUserId())
@@ -313,6 +344,28 @@ public class LibraryRepository {
         return true;
     }
 
+    public boolean removeUser(int id) {
+        // refuse if user has loans not yet returned any books
+        for (LoanTransaction t : library.getLoans())
+            if (t.getBorrower().getId() == id && !t.isReturned()) return false;
+        
+        User u = findUser(id);
+        
+        // if null or not active
+        if (u == null || !u.isActive()) return false;
+
+        if (u instanceof Staff s) {
+            // just soft delete if staff
+            s.deactivate();
+        } else {
+            // remove reference from list if it's a student
+            return library.getUsers().removeIf(s -> s.getId() == id);
+        }
+        return true;
+    }
+
+    // ----- Loans -----
+
     // create the transaction
     public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, double rate) {
         LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, rate);
@@ -327,24 +380,6 @@ public class LibraryRepository {
         if (!library.getLoans().add(t)) return false;
         if (t.getId() >= library.getNextLoanTransactionId()) 
             library.setNextLoanTransactionId(t.getId() + 1);
-        return true;
-    }
-
-    public boolean removeUser(int id) {
-        // refuse if user has loans not yet returned
-        for (LoanTransaction t : library.getLoans())
-            if (t.getBorrower().getId() == id && !t.isReturned()) return false;
-        // check whether it's a MEMBER or STAFF
-        User u = findUser(id);
-        if (u == null) return false;
-        if (!u.isActive()) return false;
-        if (u instanceof Staff s) {
-            // just soft delete if staff
-            s.deactivate();
-        } else {
-            // remove reference from list if it's a student
-            return library.getUsers().removeIf(s -> s.getId() == id);
-        }
         return true;
     }
 
@@ -367,6 +402,7 @@ public class LibraryRepository {
         return false;
     }
 
+    // Get ArrayList
     public List<Book> getBooks() { return (library.getBooks()); }
     public List<User> getUsers() { return library.getUsers(); }
     public List<LoanTransaction> getLoans() { return library.getLoans(); }
