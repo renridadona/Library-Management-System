@@ -92,12 +92,13 @@ public class FileManager {
             LocalDate dateLoaned = LocalDate.parse(p[4]);
             LocalDate dateDue = LocalDate.parse(p[5]);
             LocalDate dateReturned = p[6].isEmpty() ? null : LocalDate.parse(p[6]);
+            double rate = Double.parseDouble(p[7]);
 
             if (bookLoan == null || borrower == null || assignedLender == null) {
                 throw new IllegalArgumentException("Loan refers to a missing record, skipping: " + id);
             }
 
-            return lib.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
+            return lib.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned, rate);
         });
     }
 
@@ -151,7 +152,8 @@ public class FileManager {
                             t.getAssignedLender().getId() + splitIndicatorWrite + 
                             t.getDateLoaned() + splitIndicatorWrite + 
                             t.getDateDue() + splitIndicatorWrite + 
-                            returned);
+                            returned + splitIndicatorWrite +
+                            t.getRate());
             } 
         }
     }

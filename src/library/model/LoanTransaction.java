@@ -11,6 +11,7 @@ public class LoanTransaction {
     private LocalDate dateLoaned;
     private LocalDate dateDue;
     private LocalDate dateReturned;
+    private double rate;
 
     public LoanTransaction() {
         this.id = 0;
@@ -22,7 +23,7 @@ public class LoanTransaction {
         this.dateReturned = null;
     }
 
-    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender) {
+    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender, double rate) {
             this.id = id;
             this.bookLoan = bookloan;
             this.borrower = borrower;
@@ -30,10 +31,11 @@ public class LoanTransaction {
             this.dateLoaned = LocalDate.now();
             this.dateDue = LocalDate.now().plusDays(borrower.getLoanPeriod());
             this.dateReturned = null;
+            this.rate = rate;
     }
 
     // used for loading from file
-    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
+    public LoanTransaction(int id, Book bookloan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned, double rate) {
         this.id = id;
         this.bookLoan = bookloan;
         this.borrower = borrower;
@@ -41,6 +43,7 @@ public class LoanTransaction {
         this.dateLoaned = dateLoaned;
         this.dateDue = dateDue;
         this.dateReturned = dateReturned;
+        this.rate = rate;
     }
 
     public int getId() {
@@ -49,10 +52,6 @@ public class LoanTransaction {
 
     public Book getBookLoan() {
         return bookLoan;
-    }
-
-    public void setBookLoan(Book bookLoan) {
-        this.bookLoan = bookLoan;
     }
 
     public User getBorrower() {
@@ -67,24 +66,12 @@ public class LoanTransaction {
         return assignedLender;
     }
 
-    public void setAssignedLender(Staff assignedLender) {
-        this.assignedLender = assignedLender;
-    }
-
     public LocalDate getDateLoaned() {
         return dateLoaned;
     }
 
-    public void setDateLoaned(LocalDate dateLoaned) {
-        this.dateLoaned = dateLoaned;
-    }
-
     public LocalDate getDateDue() {
         return dateDue;
-    }
-
-    public void setDateDue(LocalDate dateDue) {
-        this.dateDue = dateDue;
     }
 
     public LocalDate getDateReturned() {
@@ -93,6 +80,10 @@ public class LoanTransaction {
 
     public void setDateReturned(LocalDate dateReturned) {
         this.dateReturned = dateReturned;
+    }
+
+    public double getRate() {
+        return rate;
     }
 
     public boolean isReturned() {
@@ -113,6 +104,11 @@ public class LoanTransaction {
     public long getDaysLate() {
         LocalDate end = isReturned() ? dateReturned : LocalDate.now();
         return Math.max(0, ChronoUnit.DAYS.between((dateDue), end));
+    }
+
+    //** Gets the late return fee based on the rate of the loan */
+    public double getLateFee() {
+        return (double)getDaysLate() * rate;
     }
 
     @Override

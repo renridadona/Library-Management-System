@@ -62,6 +62,11 @@ public final class Validator {
         }
     }
 
+    public static double positiveValue(String field, double value) throws LibraryException {
+        if (value < 0.0) throw new LibraryException(field + " must be a positive value.");
+        return value;
+    }
+
     public static int positiveId(String field, int id) throws LibraryException {
         if (id < 0) throw new LibraryException(field + " must be a positive number.");
         return id;

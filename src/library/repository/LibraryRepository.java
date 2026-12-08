@@ -102,7 +102,7 @@ public class LibraryRepository {
 
     // shows every book in the list
     public void listBooks() {
-        System.out.println("\n======Listed Books======");
+        System.out.println("\n====== Listed Books ======");
         
         for (Book b : library.getBooks()) {
             rows.add(new String[] {
@@ -122,7 +122,7 @@ public class LibraryRepository {
 
     public void listStaff() {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Hired Date", "Position", "Salary"};
-        System.out.println("\n======Hired Staff======");
+        System.out.println("\n====== Hired Staff ======");
         
         for (User u : library.getUsers().stream().filter(u -> u.isActive()).toList()) {
             if (u instanceof Staff s) {
@@ -147,7 +147,7 @@ public class LibraryRepository {
 
     public void listStudents() {
         String[] headers = {"ID", "Name", "Gender", "Age", "Phone Number", "Course", "Year"};
-        System.out.println("\n======Registered Students======");
+        System.out.println("\n====== Registered Students ======");
         
         for (User u : library.getUsers()) {
             if (u instanceof Student s) {
@@ -170,8 +170,8 @@ public class LibraryRepository {
     }
 
     public void listLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned", "Status"};
-        System.out.println("\n======Listed Loans======");
+        String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned", "Status", "Late Fees"};
+        System.out.println("\n====== Listed Loans ======");
         
         for (LoanTransaction t : library.getLoans()) {
             rows.add(new String[] {
@@ -182,7 +182,8 @@ public class LibraryRepository {
                 String.valueOf(t.getDateLoaned()),
                 String.valueOf(t.getDateDue()),
                 String.valueOf(t.getDateReturned()),
-                t.getStatus()
+                t.getStatus(),
+                String.format("$%,.2f", t.getLateFee()) 
             });
         }
         if (rows.isEmpty()){
@@ -193,8 +194,8 @@ public class LibraryRepository {
     }
 
     public void listPendingLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status", "Days Late"};
-        System.out.println("\n======Pending Loans======");
+        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status", "Days Late", "Late Fees"};
+        System.out.println("\n====== Pending Loans ======");
         
         for (LoanTransaction t : library.getLoans()) {
             if (t.getDateReturned() == null) {
@@ -205,7 +206,8 @@ public class LibraryRepository {
                     String.valueOf(t.getDateLoaned()),
                     String.valueOf(t.getDateDue()),
                     t.getStatus(),
-                    String.valueOf(t.getDaysLate())
+                    String.valueOf(t.getDaysLate()),
+                    String.format("$%,.2f", t.getLateFee()) 
                 });
             }
         } 
@@ -217,8 +219,8 @@ public class LibraryRepository {
     }
 
     public void listOverDueLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Days Late"};
-        System.out.println("\n======OverDue Loans======");
+        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Days Late", "Late Fees"};
+        System.out.println("\n====== OverDue Loans ======");
         
         for (LoanTransaction t : library.getLoans()) {
             if (t.isOverdue()) {
@@ -228,7 +230,8 @@ public class LibraryRepository {
                     t.getBorrower().getName(),
                     String.valueOf(t.getDateLoaned()),
                     String.valueOf(t.getDateDue()),
-                    String.valueOf(t.getDaysLate())
+                    String.valueOf(t.getDaysLate()),
+                    String.format("$%,.2f", t.getLateFee()) 
                 });
             }
         } 
@@ -240,11 +243,11 @@ public class LibraryRepository {
     }
 
     // method lend book
-    public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender) {
+    public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender, double rate) {
         if (bookloan.getStatusBool() == false){
             return null;
         }
-        if (!addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender))
+        if (!addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, rate))
             return null;
         bookloan.setStatus(false);
 
@@ -252,11 +255,11 @@ public class LibraryRepository {
     }
 
     // lend book (overrides the default users' due date)
-    public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender, LocalDate DateDue) {
+    public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender, LocalDate DateDue, double rate) {
         if (bookloan.getStatusBool() == false){
             return null;
         }
-        if (!addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, LocalDate.now(), DateDue, null))
+        if (!addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, LocalDate.now(), DateDue, null, rate))
             return null;
         bookloan.setStatus(false);
 
@@ -311,16 +314,16 @@ public class LibraryRepository {
     }
 
     // create the transaction
-    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender) {
-        LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender);
+    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, double rate) {
+        LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, rate);
         if (!library.getLoans().add(t)) return false;
         if (t.getId() >= library.getNextLoanTransactionId()) 
             library.setNextLoanTransactionId(t.getId() + 1);
         return true;
     }
 
-    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
-        LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
+    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned, double rate) {
+        LoanTransaction t = new LoanTransaction(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned, rate);
         if (!library.getLoans().add(t)) return false;
         if (t.getId() >= library.getNextLoanTransactionId()) 
             library.setNextLoanTransactionId(t.getId() + 1);

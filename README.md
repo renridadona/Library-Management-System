@@ -2,7 +2,15 @@
 
 A Java command-line application for managing a small library's book catalogue, student registry, staff, and borrowing/return transactions. The project uses a layered package structure and text-file persistence.
 
-> **Implementation note:** This README describes the source code in the supplied project archive. Recommendations are identified separately from features already present in the code.
+## Team Members
+
+The team responsible for building and preparing this system and presentation.
+
+1. Ren Ridadona
+2. Hy Sambor
+3. Riev Chansothearak
+4. Yon Bunyong
+5. Tola Somethea
 
 ## Table of Contents
 

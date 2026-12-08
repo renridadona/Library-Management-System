@@ -282,7 +282,7 @@ public class MainMenu {
     }
 
     private void removeLibraryUser() throws LibraryException {
-        int id = askId("User ID: ");
+        int id = askId("User ID");
         
         libService.removeUser(id);
         System.out.println("  Removed user with ID " + id + "from the library.");
@@ -300,8 +300,9 @@ public class MainMenu {
         int bookId = askId("Book ID");
         int borrowerId = askId("Borrower (user) ID");
         int staffId = askId("Lending staff ID");
+        double rate = ask("Fee's Rate", raw -> Validator.parseDouble("Fee's Rate", raw));
 
-        LoanTransaction t = libService.lendBook(bookId, borrowerId, staffId);
+        LoanTransaction t = libService.lendBook(bookId, borrowerId, staffId, rate);
         System.out.println("  Loan #" + t.getId() + " created: \"" + t.getBookLoan().getTitle()
                 + "\" -> " + t.getBorrower().getName() + ", due " + t.getDateDue() + ".");
     }

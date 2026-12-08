@@ -268,10 +268,11 @@ public class LibraryService{
     }
 
     // ---- Loans ----
-    public LoanTransaction lendBook(int bookId, int borrowerId, int staffId) throws LibraryException {
+    public LoanTransaction lendBook(int bookId, int borrowerId, int staffId, double rate) throws LibraryException {
         Book book = requireBook(bookId);
         User borrower = requireUser(borrowerId);
         Staff lender = requireStaff(staffId);
+        rate = Validator.positiveValue("Fee's Rate", rate);
 
         if (!book.getStatusBool())
             throw new LibraryException("\"" + book.getTitle() + "\" is already borrowed.");
@@ -284,7 +285,7 @@ public class LibraryService{
         if (libRepo.hasOverdueLoan(borrower))
             throw new LibraryException(borrower.getName() + " has an overdue book and must return it first.");
 
-        LoanTransaction loan = libRepo.lendBook(book, borrower, lender);
+        LoanTransaction loan = libRepo.lendBook(book, borrower, lender, rate);
         loan = libRepo.findActiveLoan(bookId);
         if (loan == null)
             throw new LibraryException("The loan could not be created. Please try again.");
@@ -295,8 +296,8 @@ public class LibraryService{
     }
 
     // Used by FileManager
-    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned) {
-        return libRepo.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned);
+    public boolean addLoans(int id, Book bookLoan, User borrower, Staff assignedLender, LocalDate dateLoaned, LocalDate dateDue, LocalDate dateReturned, double rate) {
+        return libRepo.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned, rate);
     }
 
     // Todo: add another lendBook validate that utilize the Due Date override
