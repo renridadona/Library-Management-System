@@ -174,8 +174,10 @@ public class LibraryService{
 
     // ---- Users ----
     public boolean registerStudent(Student s) throws LibraryException{
-        if (!libRepo.registerStudent(s)) 
-            throw new LibraryException("Unable to register Student: " + s.getName());
+        if (s == null || !libRepo.registerStudent(s)) {
+            throw new LibraryException("No Student with this ID is not in the registry.");
+        }
+            
         saveUsers();
         return true;
     }

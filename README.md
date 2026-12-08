@@ -27,7 +27,7 @@ The team responsible for building and preparing this system and presentation.
 
 The application is started by `library.Main`. It creates a `StudentRegistryService` and a `LibraryService`, connects the services to each other, and starts the console menu through `LibraryService.run()`.
 
-The code is organized into models, services, repositories, console UI, utilities, and a shared checked exception. The repositories coordinate access to the model objects; `FileManager` reads and writes the text data files.
+The code is organized into models, services, repositories(DAO), console UI, utilities, and a shared checked exception. The repositories coordinate access to the model objects; `FileManager` reads and writes the text data files.
 
 ## Current Features
 

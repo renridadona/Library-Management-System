@@ -89,11 +89,11 @@ public class StudentRegistryService
     }
 
     public boolean removeStudent(int id) throws LibraryException {
-        if (!regRepo.removeStudent(id)) {
-            throw new LibraryException("No student with ID " + id + " to remove");
-        }
         if (libService.findUser(id) != null) {
             libService.removeUser(id);
+        }
+        if (!regRepo.removeStudent(id)) {
+            throw new LibraryException("No student with ID " + id + " to remove");
         }
 
         libService.saveUsers();

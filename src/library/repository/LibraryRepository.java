@@ -337,12 +337,13 @@ public class LibraryRepository {
         // check whether it's a MEMBER or STAFF
         User u = findUser(id);
         if (u == null) return false;
+        if (!u.isActive()) return false;
         if (u instanceof Staff s) {
             // just soft delete if staff
             s.deactivate();
         } else {
             // remove reference from list if it's a student
-            return library.getUsers().remove(u);
+            return library.getUsers().removeIf(s -> s.getId() == id);
         }
         return true;
     }
