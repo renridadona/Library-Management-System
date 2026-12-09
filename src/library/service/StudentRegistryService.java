@@ -40,6 +40,7 @@ public class StudentRegistryService
         regRepo.listStudents();
     }
 
+    // method from FileManager
     public void saveStudents() throws LibraryException {
         try {
             regRepo.saveStudents(this);
@@ -58,8 +59,11 @@ public class StudentRegistryService
         course = Validator.text("Course", course, 100);
         year = Validator.studentYear(year);
 
-        if (findStudent(id) != null || libService.findUser(id) != null) return false; // unique ID and checks for duplicate ID in library
-        if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year, true)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+        if (findStudent(id) != null || libService.findUser(id) != null) 
+            throw new LibraryException("Student with ID" + id + "is already enrolled."); // unique ID and checks for duplicate ID in library
+        if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year, true)) {
+            throw new LibraryException("Unable to enrol student " + name);
+        }; // ensures that the next user ID in the library is always greater than the last enrolled student ID
         saveStudents();
         return true;
     }
@@ -75,7 +79,8 @@ public class StudentRegistryService
         year = Validator.studentYear(year);
 
         if (id != 0) {
-            if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year, active)) return false; // ensures that the next user ID in the library is always greater than the last enrolled student ID
+            if (!regRepo.enrol(libService, id, name, gender, age, phone, course, year, active)) 
+                throw new LibraryException("Unable to enrol student: " + name); // ensures that the next user ID in the library is always greater than the last enrolled student ID
         } else {
             throw new LibraryException("A student with ID " + (id) + " already exists.");
         }
@@ -84,8 +89,6 @@ public class StudentRegistryService
 
     public Student findStudent(int id) throws LibraryException{
         return regRepo.findStudent(id);
-        // if (s != null) throw new LibraryException("No student found with ID " + id + ".");
-        // return s;
     }
 
     public boolean removeStudent(int id) throws LibraryException {

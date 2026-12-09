@@ -190,7 +190,7 @@ public class LibraryService{
                 throw new LibraryException("No Student with ID " + s.getId() + " is in the registry.");
             }
             // thows when the student is already registered in the library
-            throw new LibraryException("This student is already registered in the library.");
+            throw new LibraryException("This student " + s.getName() + " is already registered in the library.");
         }
             
         saveUsers();
@@ -293,19 +293,23 @@ public class LibraryService{
         Staff lender = requireStaff(staffId);
         rate = Validator.positiveValue("Fee's Rate", rate);
 
+        // if book is currently borrowed
         if (!book.getStatusBool())
             throw new LibraryException("\"" + book.getTitle() + "\" is already borrowed.");
 
+        // if user has borrowed more than the allowed amount
         int active = libRepo.countActiveLoans(borrower);
         if (active >= borrower.getMaxBooks())
             throw new LibraryException(borrower.getName() + " already has " + active
                     + " book(s) borrowed (limit is " + borrower.getMaxBooks() + ").");
 
+        // no more loans if there's an overdue loan
         if (libRepo.hasOverdueLoan(borrower))
             throw new LibraryException(borrower.getName() + " has an overdue book and must return it first.");
 
         LoanTransaction loan = libRepo.lendBook(book, borrower, lender, rate);
-        loan = libRepo.findActiveLoan(bookId);
+        
+        // if object successfully been created
         if (loan == null)
             throw new LibraryException("The loan could not be created. Please try again.");
         
@@ -319,7 +323,7 @@ public class LibraryService{
         return libRepo.addLoans(id, bookLoan, borrower, assignedLender, dateLoaned, dateDue, dateReturned, rate);
     }
 
-    // Todo: add another lendBook validate that utilize the Due Date override
+    // TODO: add another lendBook validate that utilize the Due Date override
 
     public LoanTransaction recieveBook(int bookId) throws LibraryException {
         Book book = requireBook(bookId);
@@ -332,13 +336,6 @@ public class LibraryService{
         saveLoans();
         saveBooks();
         return loan;
-    }
-
-    public int requireFreeUserId(int id) throws LibraryException {
-        Validator.positiveId("User ID", id);
-        if (findUser(id) != null && regService.findStudent(id) != null)
-            throw new LibraryException("A user with ID " + id + " already exists.");
-        return id;
     }
 
     public boolean hasStaff() {

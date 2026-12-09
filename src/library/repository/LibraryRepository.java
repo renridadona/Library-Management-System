@@ -276,9 +276,6 @@ public class LibraryRepository {
 
     // method lend book
     public LoanTransaction lendBook(Book bookloan, User borrower, Staff assignedLender, double rate) {
-        if (bookloan.getStatusBool() == false){
-            return null;
-        }
         if (!addLoans(library.getNextLoanTransactionId(), bookloan, borrower, assignedLender, rate))
             return null;
         bookloan.setStatus(false);
