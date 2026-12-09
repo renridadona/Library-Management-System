@@ -312,7 +312,8 @@ public class MainMenu {
         LoanTransaction t = libService.recieveBook(bookId);
         System.out.println("  Returned: \"" + t.getBookLoan().getTitle() + "\" from " + t.getBorrower().getName() + ".");
         long late = t.getDaysLate();
-        if (late > 0) System.out.println("  Note: returned " + late + " day(s) late.");
+        double fee = t.getLateFee();
+        if (late > 0) System.out.println("  Note: returned " + late + " day(s) late with fee: $%,.2f".formatted(fee));
     }
 
     private void listLoans() {

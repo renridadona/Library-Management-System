@@ -187,7 +187,7 @@ public class LibraryService{
             // if not - checks if it's still active
             if (!s.isActive()) {
                 // throws exception message if student is found but it's been soft deleted
-                throw new LibraryException("No Student with ID " + s.getId() + " is not in the registry.");
+                throw new LibraryException("No Student with ID " + s.getId() + " is in the registry.");
             }
             // thows when the student is already registered in the library
             throw new LibraryException("This student is already registered in the library.");

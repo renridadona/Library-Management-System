@@ -84,17 +84,20 @@ public class LibraryRepository {
     // ----- Listings -----
 
     // search book by author or title
-    public boolean searchBooks(String title) throws LibraryException {
+    public boolean searchBooks(String title) {
+        String[] headers = {"ID", "Title", "Author", "Year", "Status", "Borrower"};
         int count = 0;
 
         for (Book b : library.getBooks()) {
             if (b.getTitle().toLowerCase().contains(title) || b.getAuthor().toLowerCase().contains(title)) {
+                String borrower = findActiveLoan(b.getId()) == null ? "N/A" : findActiveLoan(b.getId()).getBorrower().getName();
                 rows.add(new String[] {
                     String.valueOf(b.getId()),
                     b.getTitle(),
                     b.getAuthor(),
                     String.valueOf(b.getYear()),
-                    b.getStatus()
+                    b.getStatus(),
+                    borrower
                 });
                 count++;
             }
@@ -104,7 +107,7 @@ public class LibraryRepository {
         }
         System.out.println("\n====== Search result (" + count + " found)======");
 
-        TablePrinter.print(bookHeaders, rows);
+        TablePrinter.print(headers, rows);
         rows.clear();
         return true;
     }
@@ -199,7 +202,7 @@ public class LibraryRepository {
                 t.getAssignedLender().getName(),
                 String.valueOf(t.getDateLoaned()),
                 String.valueOf(t.getDateDue()),
-                String.valueOf(t.getDateReturned()),
+                t.getDateReturned() == null ? "N/A" : String.valueOf(t.getDateReturned()),
                 t.getStatus(),
                 String.format("$%,.2f", t.getLateFee()) 
             });
@@ -328,8 +331,7 @@ public class LibraryRepository {
     }
 
     // add staff into the list (composition)
-    public boolean hireStaff(StudentRegistryService reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary, boolean active) 
-        throws LibraryException
+    public boolean hireStaff(StudentRegistryService reg, int id, String name, String gender, int age, String phone, LocalDate hiredDate, String position, double salary, boolean active) throws LibraryException
     {
         User s = new Staff(id, name, gender, age, phone, hiredDate, position, salary, active);
         if (findUser(s.getId()) != null | reg.findStudent(id) != null) return false; // Because they will be in the same list, this just makes it easier to manage
@@ -344,10 +346,12 @@ public class LibraryRepository {
         return true;
     }
 
-    public boolean removeUser(int id) {
+    public boolean removeUser(int id) throws LibraryException{
         // refuse if user has loans not yet returned any books
         for (LoanTransaction t : library.getLoans())
-            if (t.getBorrower().getId() == id && !t.isReturned()) return false;
+            if (t.getBorrower().getId() == id && !t.isReturned()) {
+                throw new LibraryException("Cannot remove user. User still have loan(s).");
+            };
         
         User u = findUser(id);
         
