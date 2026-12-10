@@ -24,7 +24,8 @@ public class MainMenu {
     private final StudentRegistryService regService;
     private final Scanner in = new Scanner(System.in);
 
-    private static boolean libraryMode = true;
+    // Determines if it should be in the library or registry menu
+    private boolean libraryMode = true;
 
     /** Thrown when the user types "cancel" at a prompt. */
     private static class CancelledException extends RuntimeException {}
@@ -53,6 +54,7 @@ public class MainMenu {
 
         try {
             while (true) {
+                // Checks if it should show the menu or registry menu
                 if (libraryMode) printMenu();
                 else printRegistryMenu();
                 
@@ -64,12 +66,14 @@ public class MainMenu {
                     continue;
                 }
 
-                if (choice == 0) break;
+                if (choice == 0) break; // Closes the application
+                // Switch the menus
                 if (choice == 99) {
                     libraryMode = !libraryMode;
                     continue;
                 }
 
+                // Check whether to dispach the library or registry functions
                 try {
                     if (libraryMode) dispatch(choice);
                     else dispatchRegistry(choice);
