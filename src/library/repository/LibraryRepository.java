@@ -343,13 +343,7 @@ public class LibraryRepository {
         return true;
     }
 
-    public boolean removeUser(int id) throws LibraryException{
-        // refuse if user has loans not yet returned any books
-        for (LoanTransaction t : library.getLoans())
-            if (t.getBorrower().getId() == id && !t.isReturned()) {
-                throw new LibraryException("Cannot remove user. User still have loan(s).");
-            };
-        
+    public boolean removeUser(int id) throws LibraryException{      
         User u = findUser(id);
         
         // if null or not active

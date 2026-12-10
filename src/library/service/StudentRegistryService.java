@@ -92,9 +92,11 @@ public class StudentRegistryService
     }
 
     public boolean removeStudent(int id) throws LibraryException {
-        if (libService.findUser(id) != null) {
+        // checks if the library has the user and if it's not a staff
+        if (libService.findUser(id) != null && libService.findStaff(id) == null) {
             libService.removeUser(id);
         }
+        // then soft delete the student in the registry
         if (!regRepo.removeStudent(id)) {
             throw new LibraryException("No student with ID " + id + " to remove");
         }

@@ -45,6 +45,7 @@ public class StudentRegistryRepository {
     // removes the student from both the library and registry
     public boolean removeStudent(int id) throws LibraryException {
         Student s = findStudent(id);
+        if (s == null) return false;
         s.deactivate();
         return true;
     }

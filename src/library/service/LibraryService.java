@@ -180,7 +180,7 @@ public class LibraryService{
     public boolean registerStudent(Student s) throws LibraryException{
         // avoids a raw exception error message if there's no object found
         if (s == null) {
-            throw new LibraryException("No Student with this ID is not in the registry.");
+            throw new LibraryException("No Student with this ID is in the registry.");
         }
         // if found - checks if it can be registered
         if (!libRepo.registerStudent(s)) {
@@ -237,6 +237,12 @@ public class LibraryService{
     }
 
     public boolean removeUser(int id) throws LibraryException{
+        // refuse if user has loans not yet returned any books
+        for (LoanTransaction t : libRepo.getLoans())
+            if (t.getBorrower().getId() == id && !t.isReturned()) {
+                throw new LibraryException("Cannot remove user. User still have loan(s).");
+            };
+
         if (!libRepo.removeUser(id)) {
             throw new LibraryException("No user with ID " + id + " to remove");
         }
