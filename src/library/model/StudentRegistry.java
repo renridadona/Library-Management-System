@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class StudentRegistry {
-    private String name;
+    private final String name;
     private final List<Student> students = new ArrayList<>();
 
     public StudentRegistry() {

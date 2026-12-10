@@ -25,8 +25,8 @@ public class LibraryService{
         regService = null;
     }
 
-    public LibraryService(int id, String name, String location, String contactNumber, int yearEst) {
-        libRepo = new LibraryRepository(id, name, location, contactNumber, yearEst);
+    public LibraryService(String name, String location, String contactNumber, int yearEst) {
+        libRepo = new LibraryRepository(name, location, contactNumber, yearEst);
     }
 
     public void setRegistry(StudentRegistryService regService) {

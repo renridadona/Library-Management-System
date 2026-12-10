@@ -29,8 +29,8 @@ public class LibraryRepository {
         library = null;
     }
 
-    public LibraryRepository(int id, String name, String location, String contactNumber, int yearEst) {
-        library = new Library(id, name, location, contactNumber, yearEst);
+    public LibraryRepository(String name, String location, String contactNumber, int yearEst) {
+        library = new Library(name, location, contactNumber, yearEst);
     }
 
     // ----- getter/setter methods -----

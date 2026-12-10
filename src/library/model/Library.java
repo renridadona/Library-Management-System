@@ -4,12 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Library {
-    private final int id;
-    private String name;
-    private String location;
-    private String contactNumber;
+    private final String name;
+    private final String location;
+    private final String contactNumber;
     private int capacity;
-    private int yearEst;
+    private final int yearEst;
     private final List<Book> books = new ArrayList<>();
     private final List<LoanTransaction> transactions = new ArrayList<>();
     private final List<User> users = new ArrayList<>();
@@ -19,7 +18,6 @@ public class Library {
     private int nextUserId = 1;    
     
     public Library() {
-        this.id = 0;
         this.name = "Unknown";
         this.location = "Unknown";
         this.contactNumber = "N/A";
@@ -27,17 +25,12 @@ public class Library {
         this.yearEst = 0;
     }
     
-    public Library(int id, String name, String location, String contactNumber, int yearEst) {
-        this.id = id;
+    public Library(String name, String location, String contactNumber, int yearEst) {
         this.name = name;
         this.location = location;
         this.contactNumber = contactNumber;
         this.capacity = 0;
         this.yearEst = yearEst;
-    }
-
-    public int getId() {
-        return id;
     }
 
     public String getName() {
@@ -56,7 +49,6 @@ public class Library {
         return capacity;
     }
     
-
     public void setCapacity(int capacity) {
         this.capacity = capacity;
     }
