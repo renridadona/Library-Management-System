@@ -98,6 +98,10 @@ Library-Management-System/
 
 ## Architecture and Responsibilities
 
+<img src="image.png">
+
+### Details of each layer
+
 | Layer / package | Classes | Responsibility |
 |---|---|---|
 | Entry point | `library.Main` | Creates and connects the application services, then starts the menu. |
@@ -186,7 +190,7 @@ classDiagram
 
 ## Business Rules
 
-The following rules are explicitly represented in the supplied source:
+The following rules are explicitly represented in the source:
 
 | Rule | Implementation |
 |---|---|
@@ -196,6 +200,7 @@ The following rules are explicitly represented in the supplied source:
 | Staff active-loan limit | `Staff.getMaxBooks()` returns 5. |
 | Loan status | A transaction is `RETURNED` when it has a return date; otherwise it can be `OVERDUE` or `BORROWED`. |
 | Late days | `LoanTransaction.getDaysLate()` calculates days after the due date, using the return date or today's date. |
+| Late Fees | `LoanTransaction.getLateFee()` uses `LoanTransaction.getDaysLate()` to calculate the fee for a late return by the rate set when creating the loan.|
 | Text-file delimiter | `Validator.text()` rejects pipe characters and line breaks because persistence uses pipe-delimited records. |
 | Person names | `Validator.name()` accepts letters, spaces, dots, hyphens, and apostrophes. |
 | Phone numbers | `Validator.phone()` accepts 8–15 digits, optionally prefixed by `+`, after removing spaces and hyphens. |
