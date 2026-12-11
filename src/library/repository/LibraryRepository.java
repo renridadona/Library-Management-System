@@ -149,7 +149,7 @@ public class LibraryRepository {
                     s.getPhone(),
                     String.valueOf(s.getHiredDate()),
                     s.getPosition(),
-                    "$" + String.valueOf(s.getSalary())
+                    String.format("$%,.2f", s.getSalary()),
                 });
                 count++;
             }
