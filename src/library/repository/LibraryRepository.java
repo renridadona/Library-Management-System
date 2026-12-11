@@ -191,7 +191,7 @@ public class LibraryRepository {
     }
 
     public void listLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned", "Status", "Late Fees"};
+        String[] headers = {"ID", "Book", "Borrower", "Lender", "Date Loaned", "Date Due", "Date Returned", "Status", "Rate", "Late Fees"};
         int count = 0;
         
         for (LoanTransaction t : library.getLoans()) {
@@ -204,6 +204,7 @@ public class LibraryRepository {
                 String.valueOf(t.getDateDue()),
                 t.getDateReturned() == null ? "N/A" : String.valueOf(t.getDateReturned()),
                 t.getStatus(),
+                String.format("$%,.2f", t.getRate()),
                 String.format("$%,.2f", t.getLateFee()) 
             });
             count++;
@@ -218,7 +219,7 @@ public class LibraryRepository {
     }
 
     public void listPendingLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status", "Days Late", "Late Fees"};
+        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Status", "Days Late", "Rate", "Late Fees"};
         int count = 0;
         
         for (LoanTransaction t : library.getLoans()) {
@@ -231,6 +232,7 @@ public class LibraryRepository {
                     String.valueOf(t.getDateDue()),
                     t.getStatus(),
                     String.valueOf(t.getDaysLate()),
+                    String.format("$%,.2f", t.getRate()),
                     String.format("$%,.2f", t.getLateFee()) 
                 });
                 count++;
@@ -246,7 +248,7 @@ public class LibraryRepository {
     }
 
     public void listOverDueLoans() {
-        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Days Late", "Late Fees"};
+        String[] headers = {"ID", "Book", "Borrower", "Date Loaned", "Date Due", "Days Late", "Rate", "Late Fees"};
         int count = 0;
         
         for (LoanTransaction t : library.getLoans()) {
@@ -258,6 +260,7 @@ public class LibraryRepository {
                     String.valueOf(t.getDateLoaned()),
                     String.valueOf(t.getDateDue()),
                     String.valueOf(t.getDaysLate()),
+                    String.format("$%,.2f", t.getRate()),
                     String.format("$%,.2f", t.getLateFee()) 
                 });
                 count++;
